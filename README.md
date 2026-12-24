@@ -1,5 +1,7 @@
 # PotensoftPy
 
+[![DOI](https://zenodo.org/badge/github/1510392182.svg)](https://doi.org/10.5281/zenodo.25610318)
+
 Gravity and magnetic data mapping, processing, modelling and inversion in Python, with a modern Qt
 interface. PotensoftPy is the Python successor of **Potensoft 1.0** (MATLAB; Arısoy and Dikmen, 2011,
 *Computers & Geosciences* 37, 935 to 942, doi:10.1016/j.cageo.2011.02.008): every routine was ported,
@@ -179,6 +181,15 @@ offscreen.
 * [Added tools: methods, conventions and references](docs/ADDED_TOOLS.md)
 * [Example data: the 2015 Eskişehir gravity survey (CC BY 4.0)](paper/data/eskisehir/README.md)
 * [Checks of the corrections on the original MATLAB code](paper/matlab_checks/README.md)
+
+## How to cite
+
+Balkan E (2026) PotensoftPy: gravity and magnetic data mapping, processing, modelling and inversion, version
+2.8.0. Zenodo. https://doi.org/10.5281/zenodo.25610319
+
+That DOI is for version 2.8.0. The badge at the top of this page leads to the newest version, and *Cite this
+repository* on GitHub gives the reference in other formats. Please also cite Arısoy and Dikmen (2011,
+doi:10.1016/j.cageo.2011.02.008) for the original Potensoft.
 
 ## Credits and licence
 

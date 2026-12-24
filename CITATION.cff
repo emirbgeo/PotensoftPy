@@ -10,6 +10,13 @@ authors:
     affiliation: "Eskişehir Technical University, Institute of Earth and Space Sciences, Eskişehir, Türkiye"
     email: "emirb@eskisehir.edu.tr"
 version: "2.8.0"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25610319"
+    description: "Version 2.8.0"
+  - type: doi
+    value: "10.5281/zenodo.25610318"
+    description: "All versions"
 date-released: "2026-12-24"
 license: GPL-3.0-only
 repository-code: "https://github.com/emirbgeo/PotensoftPy"
