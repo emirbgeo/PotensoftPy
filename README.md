@@ -142,8 +142,8 @@ Pushing a version tag builds, tests and self tests the program on a Windows runn
 third party licences and publishes `PotensoftPy_<version>_Windows_x64.zip` as a GitHub Release:
 
 ```bash
-git tag v2.8.0
-git push origin v2.8.0
+git tag v2.8.1
+git push origin v2.8.1
 ```
 
 The tag must equal `potensoft.__version__`. Release notes come from `docs/release_notes/<tag>.md`.
@@ -185,11 +185,11 @@ offscreen.
 ## How to cite
 
 Balkan E (2026) PotensoftPy: gravity and magnetic data mapping, processing, modelling and inversion, version
-2.8.0. Zenodo. https://doi.org/10.5281/zenodo.25610319
+2.8.1. Zenodo. https://doi.org/10.5281/zenodo.25610318
 
-That DOI is for version 2.8.0. The badge at the top of this page leads to the newest version, and *Cite this
-repository* on GitHub gives the reference in other formats. Please also cite Arısoy and Dikmen (2011,
-doi:10.1016/j.cageo.2011.02.008) for the original Potensoft.
+That DOI stands for all versions; the Zenodo page lists the DOI of each one, which you should cite when your
+work depends on a particular version. *Cite this repository* on GitHub gives the reference in other formats.
+Please also cite Arısoy and Dikmen (2011, doi:10.1016/j.cageo.2011.02.008) for the original Potensoft.
 
 ## Credits and licence
 

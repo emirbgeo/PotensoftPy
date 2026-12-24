@@ -35,7 +35,7 @@ def test_eskisehir_data_give_the_numbers_of_the_field_example():
     xl = os.path.join(d, "Eskisehir_gravity_reduced.xlsx")
     st = pd.read_excel(xl, "Anomalies")
     cba = st["Complete Bouguer anomaly (mGal)"]
-    assert (st["Type (B/S)"] == "S").sum() == 445 and len(pd.read_excel(xl, "Bases")) == 28
+    assert (st["Type (B/S)"] == "S").sum() == 445 and (st["Type (B/S)"] == "B").sum() == 12
     assert len(pd.read_excel(xl, "Readings")) == 580
     assert round(cba.min(), 1) == -70.0 and round(cba.max(), 1) == -30.8
     p2 = Project2D.load(os.path.join(d, "Eskisehir_L1-L5_2D.p2d"))

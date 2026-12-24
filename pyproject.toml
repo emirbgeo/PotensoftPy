@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "potensoftpy"
-version = "2.8.0"
+version = "2.8.1"
 authors = [{name = "Emir Balkan"}]
 description = "Gravity and magnetic data mapping, processing, modelling and inversion (Python successor of Potensoft)"
 readme = "README.md"

@@ -9,7 +9,7 @@ Copyright (C) 2026 Emir Balkan.  Free software under the GNU General Public
 License, version 3, without any warranty; see the files LICENSE and NOTICE.
 SPDX-License-Identifier: GPL-3.0-only
 """
-__version__ = "2.8.0"
+__version__ = "2.8.1"
 APP_NAME = "PotensoftPy"
 CREDIT = ("This application was migrated and created by Assist. Prof. Dr. Emir Balkan with the help of "
           "Claude AI Opus 5.5.")

@@ -4,7 +4,9 @@
     python paper/reproduce_figures.py --out results --eskisehir paper/data/eskisehir
 
 Writes fig3_defects.png, fig4_validation.png and fig5_inversion_tests.png, and with --eskisehir also
-fig6_eskisehir.png, and prints every number the paper quotes, labelled with the section that quotes it.
+fig6_eskisehir.png, and prints the numerical results that the paper quotes, labelled with the section
+that quotes them. The errors of Table 1 that are not listed here are measured by the test suite and by
+paper/matlab_checks.
 The survey files are in paper/data/eskisehir (see its README); a folder given to --eskisehir must hold Eskisehir_gravity_reduced.xlsx, Eskisehir_L1-L5_2D.p2d and
 Eskisehir_L1-L5_3D.p3d; the inversions run with the settings the paper states, whatever settings
 the project files were last saved with (any it replaces are listed). Harmonica (0.7.0 in the paper) and xrft are needed for the comparisons with
@@ -62,7 +64,10 @@ def report(where, what, value):
 
 
 def style():
-    plt.rcParams.update({"font.size": 10, "axes.labelsize": 10, "axes.titlesize": 10, "legend.fontsize": 8,
+    from matplotlib import font_manager
+    have = {f.name for f in font_manager.fontManager.ttflist}
+    sans = [f for f in ("Arial", "Helvetica", "Liberation Sans") if f in have][:1]
+    plt.rcParams.update({"font.family": sans + ["DejaVu Sans"], "font.size": 10, "axes.labelsize": 10, "axes.titlesize": 10, "legend.fontsize": 8,
                          "xtick.labelsize": 8, "ytick.labelsize": 8, "axes.spines.top": False,
                          "axes.spines.right": False, "savefig.dpi": 400, "savefig.bbox": "tight",
                          "axes.titlelocation": "left", "legend.frameon": False})
@@ -116,19 +121,18 @@ def section3(out):
     b.semilogy(depths / 1000, dz_leg, "o-", mfc="white", mec=C_OLD, color=C_OLD, ms=5, lw=1.2)
     b.semilogy(depths / 1000, dz_new, "o-", color=C_NEW, ms=4.5, lw=1.4)
     b.set_xlabel("Depth of the sphere (km)"); b.set_ylabel("RMS error (%)"); b.set_title("First vertical derivative")
-    c.plot(xs, eq[row], color=C_TRUE, lw=2.4, label="input = correct output")
+    c.plot(xs, eq[row], color=C_TRUE, lw=2.4, label="exact field (in c, the input itself)")
     c.plot(xs, rte_new[row], color=C_NEW, lw=1.2, ls=(0, (4, 2)), label="PotensoftPy")
     c.plot(xs, rte_leg[row], color=C_OLD, lw=1.4, label="Potensoft 1.0")
     c.set_xlabel("Distance (km)"); c.set_ylabel("Total field anomaly (nT)"); c.set_title("Reduction to the equator at I = 0°")
-    c.legend(loc="upper left")
-    d.plot(xs, bz[row], color=C_TRUE, lw=2.4, label="exact vertical field")
-    d.plot(xs, tz_new[row] - tz_new.mean() + bz.mean(), color=C_NEW, lw=1.2, ls=(0, (4, 2)), label="PotensoftPy")
-    d.plot(xs, tz_leg[row] - tz_leg.mean() + bz.mean(), color=C_OLD, lw=1.4, label="Potensoft 1.0")
+    d.plot(xs, bz[row], color=C_TRUE, lw=2.4)
+    d.plot(xs, tz_new[row] - tz_new.mean() + bz.mean(), color=C_NEW, lw=1.2, ls=(0, (4, 2)))
+    d.plot(xs, tz_leg[row] - tz_leg.mean() + bz.mean(), color=C_OLD, lw=1.4)
     d.set_xlabel("Distance (km)"); d.set_ylabel("Vertical field (nT)"); d.set_title("Total field to vertical field")
-    d.legend(loc="upper right")
     for ax, s in zip((a, b, c, d), "abcd"):
         letter(ax, s)
     fig.tight_layout(h_pad=1.6, w_pad=1.6)
+    fig.legend(*c.get_legend_handles_labels(), loc="upper center", bbox_to_anchor=(0.5, 0.005), ncol=3, handlelength=2.8)
     fig.savefig(os.path.join(out, "fig3_defects.png"))
     plt.close(fig)
 
@@ -320,7 +324,7 @@ def inversion_tests(out):
 
     style()
     norm = TwoSlopeNorm(vmin=-0.1, vcenter=0.0, vmax=0.5)
-    fig = plt.figure(figsize=(6.85, 5.6))
+    fig = plt.figure(figsize=(6.85, 6.3))
     gs = fig.add_gridspec(3, 2, height_ratios=[1, 1, 0.055], hspace=0.75, wspace=0.42)
     a, bb, c, d = (fig.add_subplot(gs[0, 0]), fig.add_subplot(gs[0, 1]), fig.add_subplot(gs[1, 0]), fig.add_subplot(gs[1, 1]))
     cax = fig.add_subplot(gs[2, :])
@@ -328,7 +332,7 @@ def inversion_tests(out):
     a.plot(s / 1000, res["smooth"][1].calc, color=C_NEW, lw=1.4, label="smooth")
     a.plot(s / 1000, res["minimum support"][1].calc, color=C_OLD, lw=1.2, ls=(0, (4, 2)), label="minimum support")
     a.set_xlabel("Distance (km)"); a.set_ylabel("Anomaly (mGal)"); a.set_title("2D data; both models fit to χ = 1")
-    a.set_ylim(-0.4, obs.max() * 1.7); a.legend(loc="upper left")
+    a.set_ylim(-0.4, obs.max() * 2.1); a.set_yticks(range(0, 13, 2)); a.legend(loc="upper left", borderaxespad=0.2)
     Xe = np.broadcast_to(mesh.xnode / 1000, mesh.znode.shape)
     for ax, key, ttl in ((bb, "smooth", "2D smooth (Occam, β = 1)"), (c, "minimum support", "2D minimum support (β = 1)")):
         im = ax.pcolormesh(Xe, mesh.znode / 1000, res[key][0].reshape(mesh.nl, mesh.nc), cmap="RdBu_r", norm=norm,
@@ -446,25 +450,56 @@ def eskisehir_numbers(folder, out):
            f"rms {np.sqrt(np.mean(dif ** 2)):.1f} microGal, largest {np.abs(dif).max():.1f} microGal, "
            f"correlation {np.corrcoef(tc, cg5)[0, 1]:.4f}, CG-5 range {1000 * cg5.min():.0f} to {1000 * cg5.max():.0f} microGal")
     cba = st["Complete Bouguer anomaly (mGal)"]
+    s_ = st[st["Type (B/S)"] == "S"]
     report("3.4", "stations and bases; readings; complete Bouguer anomaly range (mGal)",
-           f"{int((st['Type (B/S)'] == 'S').sum())} stations, {len(pd.read_excel(xl, 'Bases'))} bases; {len(rd)} readings; "
+           f"{len(s_)} stations, {int((st['Type (B/S)'] == 'B').sum())} bases; {len(rd)} readings; "
            f"{cba.min():.1f} to {cba.max():.1f}")
+    dr = pd.read_excel(xl, "Drift")
+    day = dr[dr["Drift rate (mGal/h)"].notna()]
+    report("3.4", "base network", f"{dr['Field day'].dropna().iloc[-1]}; drift {day['Drift rate (mGal/h)'].min():.3f} to "
+                                  f"{day['Drift rate (mGal/h)'].max():.3f} mGal/h; largest residual {day['max |residual| (microGal)'].max():.1f} microGal")
+    tc_, pub = s_["Terrain correction (mGal)"], s_["Published grid at station (applsci-2142081)"]
+    k1, k0 = np.polyfit(tc_, pub - s_["Complete Bouguer anomaly (mGal)"], 1)
+    res = pub - s_["Complete Bouguer anomaly (mGal)"] - k0 - k1 * tc_
+    curv, hs = s_["Bullard B, cap minus plate (mGal)"], s_["H orthometric (m)"]
+    report("3.4", "published map minus complete Bouguer anomaly (mGal)",
+           f"{k0:.1f} {k1:+.2f} x terrain correction, residual standard deviation {res.std(ddof=2):.2f}; correlation of terrain "
+           f"correction and height {np.corrcoef(tc_, hs)[0, 1]:.2f}, terrain correction and curvature term "
+           f"{np.corrcoef(tc_, curv)[0, 1]:.2f}, curvature term and height {np.corrcoef(curv, hs)[0, 1]:.2f}")
     report("3.4", "terrain corrections (mGal); heights (m)",
            f"{st['Terrain correction (mGal)'].min():.2f} to {st['Terrain correction (mGal)'].max():.2f}; "
            f"{st['H orthometric (m)'].min():.0f} to {st['H orthometric (m)'].max():.0f}")
     p2 = Project2D.load(os.path.join(folder, "Eskisehir_L1-L5_2D.p2d"))
     ln = [x for x in p2.survey.lines if x.name == "L2"][0]
     lm = p2.model("L2")
-    r2 = invert(ln, lm, paper_settings(p2.inversion["grav"], PAPER_2D, "line L2"))
+    leg = [np.hypot(np.diff(x.x), np.diff(x.y)) for x in p2.survey.lines]
+    report("3.4", "line lengths from station to station (km); median spacing (m)",
+           f"{min(q.sum() for q in leg) / 1000:.0f} to {max(q.sum() for q in leg) / 1000:.0f}; "
+           f"{min(np.median(q) for q in leg):.0f} to {max(np.median(q) for q in leg):.0f}")
+    s2 = paper_settings(p2.inversion["grav"], PAPER_2D, "line L2")
+    report("3.4", "2D Occam inversion of each line: rms misfit (mGal)", ", ".join(
+        f"{x.name} {np.sqrt(np.mean((invert(x, p2.model(x.name), s2).calc - x.grav) ** 2)):.2f}" for x in p2.survey.lines))
+    r2 = invert(ln, lm, s2)
     report("3.4", "line L2 Occam inversion: rms misfit (mGal)", f"{np.sqrt(np.mean((r2.calc - ln.grav) ** 2)):.2f}")
     report("3.4", "line L2 inversion, methods text", methods_2d(ln, lm, r2))
     p3 = Project3D.load(os.path.join(folder, "Eskisehir_L1-L5_3D.p3d"))
-    r3 = invert(p3.survey, p3.model, paper_settings(p3.settings["grav"], PAPER_3D, "3D model"))
+    s3 = paper_settings(p3.settings["grav"], PAPER_3D, "3D model")
+    msh = p3.model.mesh
+    core = np.tile(np.asarray(msh.core_mask()).ravel(), msh.nl)
+    for beta in (1.0, 2.0, 3.0):
+        q = invert(p3.survey, p3.model, dataclasses.replace(s3, depth_beta=beta))
+        w = np.abs(q.model) * np.asarray(msh.volumes).ravel() * core
+        report("4", f"3D inversion with depth weighting exponent {beta:g}: rms misfit (mGal); volume weighted centroid of the "
+                    f"contrast under the survey (km below the surface)",
+               f"{np.sqrt(np.mean((q.calc - p3.survey.grav) ** 2)):.2f}; "
+               f"{np.sum(w * np.asarray(msh.depth_below_surface()).ravel()) / w.sum() / 1000:.1f}")
+    r3 = invert(p3.survey, p3.model, s3)
     report("3.4", "3D inversion, methods text", methods_3d(p3.survey, p3.model, r3))
     p3.model.props["grav"].values = r3.model
     report("3.4", "3D inversion: rms misfit (mGal), largest contrast (g/cm3)",
            f"{np.sqrt(np.mean((r3.calc - p3.survey.grav) ** 2)):.2f}, {r3.model.max():.2f}")
     sl = depth_slices(p3.model, "grav", [-1000.0])[0]
+    report("3.4", "3D model, 1 km below sea level: largest contrast (g/cm3)", f"{np.nanmax(sl.z):.2f}")
     sec = section_grid(ln, lm, "grav")
 
     style()

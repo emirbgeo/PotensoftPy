@@ -106,7 +106,7 @@ absolute deviation of the right-hand side, in percent.
   it above 2 km fell from 27 % to 7 % and the fitted constant shift went from −71.1 to −50.9 mGal.
   Plan slices at 500 and −500 m a.s.l. of one model correlate at 0.99, 0.96 and 0.90.
 * A 3-D model between survey lines is shaped by the smoothing, not by data: on lines several
-  kilometres apart (the Eskişehir lines L1 to L5 are 3.4 to 5.4 km apart, with stations about 250 m
+  kilometres apart (the Eskişehir lines L1 to L5 are about 3 to 5 km apart, with stations about 250 m
   apart along them), structure between the lines is interpolation.
 * The mesh is a set of prisms with flat tops: a cell's top is the surface at its column centre. Steep
   relief under a coarse mesh is a staircase.

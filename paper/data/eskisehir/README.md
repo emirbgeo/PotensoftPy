@@ -1,7 +1,7 @@
 # Eskişehir gravity survey (2015)
 
 Land gravity data across the Eskişehir Basin (NW Anatolia, Türkiye), used for Section 3.4 and Fig. 6 of
-the PotensoftPy paper. Five roughly north–south lines (L1 to L5), 445 stations and 28 bases, measured
+the PotensoftPy paper. Five roughly north–south lines (L1 to L5), 445 stations and 12 bases, measured
 with a Scintrex CG-5 gravimeter between August and September 2015 (580 readings). Coordinates are
 WGS84 UTM zone 36N; heights are orthometric, from RTK GNSS. The base network was tied in 2017 to the
 absolute base of the General Directorate of Mineral Research and Exploration (MTA), g = 979943.599 mGal,
