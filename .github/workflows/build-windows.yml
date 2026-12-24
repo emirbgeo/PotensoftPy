@@ -1,0 +1,77 @@
+# Builds PotensoftPy.exe on a Windows runner.  Runs only when started by hand
+# (Actions tab > "Build Windows exe" > Run workflow), so it uses no minutes otherwise.
+name: Build Windows exe
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      PYTHONUTF8: "1"        # UTF-8 for every Python step (the credit line is not ASCII)
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller pytest pytest-qt pytest-timeout
+      - name: Tests (numerical core and file formats)
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: pytest -q --ignore=tests/test_gui.py
+      - name: Build
+        run: pyinstaller packaging/PotensoftPy.spec --noconfirm --clean
+      - name: Self test of the exe
+        env:
+          QT_QPA_PLATFORM: offscreen
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist\PotensoftPy\PotensoftPy.exe" -ArgumentList "--selftest" -Wait -PassThru
+          Get-Content "$env:TEMP\potensoftpy_selftest.log"
+          if ($p.ExitCode -ne 0) { exit 1 }
+      # The packaging steps of the release, so a tag push cannot fail where this build passed.
+      - name: Test the self-update step of the exe
+        shell: pwsh
+        run: |
+          # replace a copy of the program by another copy, as Help > Check for Updates does, in a folder
+          # whose name has a space and a Turkish letter
+          $root = Join-Path $env:RUNNER_TEMP "güncelleme test"
+          $install = Join-Path $root "PotensoftPy"
+          $stage = Join-Path $root ".PotensoftPy_update\9.9.9\PotensoftPy"
+          New-Item -ItemType Directory -Force -Path $root | Out-Null
+          Copy-Item -Recurse dist\PotensoftPy $install
+          New-Item -ItemType Directory -Force -Path (Split-Path $stage) | Out-Null
+          Copy-Item -Recurse dist\PotensoftPy $stage
+          Set-Content -Path (Join-Path $stage "new_version.txt") -Value "new"
+          $exe = Join-Path $stage "PotensoftPy.exe"
+          $updArgs = @("--apply-update", "--source", "`"$stage`"", "--target", "`"$install`"", "--wait-pid", "0", "--no-restart")
+          $p = Start-Process -FilePath $exe -ArgumentList $updArgs -Wait -PassThru
+          if (Test-Path "$env:TEMP\potensoftpy_update.log") { Get-Content "$env:TEMP\potensoftpy_update.log" }
+          if ($p.ExitCode -ne 0) { Write-Error "apply-update returned $($p.ExitCode)"; exit 1 }
+          if (-not (Test-Path (Join-Path $install "new_version.txt"))) { Write-Error "the new version was not copied"; exit 1 }
+          if (-not (Test-Path (Join-Path $install ".pspy_update_cleanup.json"))) { Write-Error "cleanup note missing"; exit 1 }
+          $old = Get-ChildItem $root -Directory | Where-Object { $_.Name -like "PotensoftPy.old-*" }
+          if (-not $old) { Write-Error "backup of the previous version missing"; exit 1 }
+      - name: Licences and notices (as in the release)
+        shell: pwsh
+        run: |
+          python packaging/collect_licenses.py dist/PotensoftPy
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Copy-Item README.md dist/PotensoftPy/
+      - name: Release notes and zip (as in the release)
+        shell: pwsh
+        run: |
+          $v = python -c "import potensoft; print(potensoft.__version__)"
+          if (-not (Test-Path "docs/release_notes/v$v.md")) { Write-Error "docs/release_notes/v$v.md is missing"; exit 1 }
+          $zip = "PotensoftPy_${v}_Windows_x64.zip"
+          Compress-Archive -Path dist/PotensoftPy -DestinationPath $zip
+          $h = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          "$h  $zip" | Out-File -Encoding ascii "$zip.sha256"
+          Get-Content "$zip.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PotensoftPy-windows
+          path: dist/PotensoftPy

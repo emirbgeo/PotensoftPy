@@ -1,0 +1,210 @@
+matlab_file,python_target,notes
+Grid_info.m,potensoft.gui.dialogs.tools:InfoDialog,Grid > Grid Info; core: Grid.stats
+Move.m,potensoft.gui.widgets.mapview:MapView,cursor coordinates and value in the status bar
+Noise_generator.m,potensoft.core.noise:add_noise,Grid > Noise Generator (imnoise clipping fixed)
+Pseudocolor_Map.m,potensoft.gui.widgets.mapview:MapView,map type 'pcolor'
+RTE.m,potensoft.core.transforms:reduction_to_equator,sign fixed
+RTP.m,potensoft.core.transforms:reduction_to_pole,wavenumber grid fixed
+TMI_Trans.m,potensoft.gui.operations:OPERATIONS['gm_tmi'],dialog
+about.m,potensoft.gui.dialogs.tools:AboutDialog,Help > About
+add_grid.m,potensoft.gui.main_window:MainWindow.add_grid_files,
+add_model.m,potensoft.gui.main_window:MainWindow.add_model_files,
+add_profile.m,potensoft.gui.main_window:MainWindow.add_profile_files,
+as.m,potensoft.core.edges:analytic_signal,
+butterworth_elliphp_filter.m,potensoft.core.filters_freq:FILTERS['bell_hp'],Frequency Domain Filters
+butterworth_elliplp_filter.m,potensoft.core.filters_freq:FILTERS['bell_lp'],Frequency Domain Filters
+butterworth_hp_filter.m,potensoft.core.filters_freq:FILTERS['butter_hp'],Frequency Domain Filters
+butterworth_lp_filter.m,potensoft.core.filters_freq:FILTERS['butter_lp'],Frequency Domain Filters
+calcrad2.m,potensoft.core.spectrum:radial_spectrum,binning on true radial frequency
+circlesun.m,potensoft.core.restoration:radial_sunshading,
+clear_globals.m,potensoft.gui.state:AppState,no global variables any more
+clear_window.m,potensoft.gui.main_window:MainWindow.clear_window,
+close_potensoft.m,potensoft.gui.main_window:MainWindow.closeEvent,
+cont.m,potensoft.core.transforms:continuation,optional regularisation
+context_contour.m,potensoft.gui.widgets.mapview:MapView,map context menu
+context_fcontour.m,potensoft.gui.widgets.mapview:MapView,map context menu
+context_image.m,potensoft.gui.widgets.mapview:MapView,map context menu
+context_main.m,potensoft.gui.widgets.mapview:MapView,context menu
+context_mesh.m,potensoft.gui.widgets.mapview:MapView,map context menu
+context_pcolor.m,potensoft.gui.widgets.mapview:MapView,map context menu
+context_plan.m,potensoft.gui.widgets.mapview:MapView,map context menu
+context_plana.m,potensoft.gui.widgets.mapview:MapView,map context menu
+context_planx.m,potensoft.gui.widgets.mapview:MapView,map context menu
+context_plany.m,potensoft.gui.widgets.mapview:MapView,map context menu
+context_plotxy.m,potensoft.gui.widgets.mapview:MapView,map context menu
+context_post.m,potensoft.gui.widgets.mapview:MapView,map context menu
+context_surf.m,potensoft.gui.widgets.mapview:MapView,map context menu
+context_surfc.m,potensoft.gui.widgets.mapview:MapView,map context menu
+context_vector.m,potensoft.gui.widgets.mapview:MapView,map context menu
+context_voxel.m,potensoft.gui.widgets.mapview:MapView,map context menu
+contour_map.m,potensoft.gui.widgets.mapview:MapView,map type 'contour'
+convert_grid.m,potensoft.io.grids:convert_grid,Grid > Convert
+copy_figure.m,potensoft.gui.widgets.mapview:copy_figure_to_clipboard,PNG to clipboard (was Windows-only -dmeta)
+cosroll_hp_filter.m,potensoft.core.filters_freq:FILTERS['cosroll_hp'],Frequency Domain Filters
+cosroll_lp_filter.m,potensoft.core.filters_freq:FILTERS['cosroll_lp'],Frequency Domain Filters
+cs_bp_filter.m,potensoft.core.filters_freq:FILTERS['ideal_bp'],Frequency Domain Filters
+cs_bs_filter.m,potensoft.core.filters_freq:FILTERS['ideal_bs'],Frequency Domain Filters
+cs_hp_filter.m,potensoft.core.filters_freq:FILTERS['ideal_hp'],Frequency Domain Filters
+cs_lp_filter.m,potensoft.core.filters_freq:FILTERS['ideal_lp'],Frequency Domain Filters
+dircos_pass_filter.m,potensoft.core.filters_freq:FILTERS['dircos_pass'],Frequency Domain Filters
+dircos_reject_filter.m,potensoft.core.filters_freq:FILTERS['dircos_reject'],Frequency Domain Filters
+directional_cosine_pass.m,potensoft.core.filters_freq:directional_cosine_pass_response,
+directional_cosine_reject.m,potensoft.core.filters_freq:directional_cosine_reject_response,
+directional_filter.m,potensoft.core.filters_freq:directional_pass_response,wedge mask on the true grid
+directional_pass_filter.m,potensoft.core.filters_freq:FILTERS['dir_pass'],Frequency Domain Filters
+directional_reject_filter.m,potensoft.core.filters_freq:FILTERS['dir_reject'],Frequency Domain Filters
+double_click_axes.m,potensoft.gui.widgets.panels:PropertiesPanel,properties panel replaces the tab windows
+downward_continuation.m,potensoft.core.transforms:downward_continuation,
+dx_derivative.m,potensoft.core.transforms:derivative_x,
+dy_derivative.m,potensoft.core.transforms:derivative_y,
+dz_derivative.m,potensoft.core.transforms:derivative_z,
+dz_vert.m,potensoft.core.transforms:vertical_integration,wavenumber grid fixed
+dzder.m,potensoft.core.transforms:derivative_z,wavenumber grid fixed
+euler_decon.m,potensoft.core.euler:euler_deconvolution,"background term, dy, mode popup fixed"
+export_figure.m,potensoft.gui.widgets.mapview:MapView.export,png jpg tiff bmp pdf svg eps
+export_geogrd.m,potensoft.io.grids:write_geosoft,scale/offset order fixed; float option
+extract_grid.m,potensoft.core.gridops:extract_grid,Grid > Extract Grid
+fcoef1.m,potensoft.core.fft:wavenumbers,
+file_plan.m,potensoft.gui.main_window:MainWindow.add_model_files,"open model, plan view"
+file_projection.m,potensoft.gui.main_window:MainWindow.add_model_files,"open model, projections"
+file_voxel.m,potensoft.gui.main_window:MainWindow.add_model_files,"open model, voxel"
+filled_contour_map.m,potensoft.gui.widgets.mapview:MapView,map type 'filled'
+gaussian_hp_filter.m,potensoft.core.filters_freq:FILTERS['gauss_hp'],Frequency Domain Filters
+gaussian_lp_filter.m,potensoft.core.filters_freq:FILTERS['gauss_lp'],Frequency Domain Filters
+gdist.m,potensoft.core.profiles:distance_azimuth,map toolbar ruler
+getgrd2.m,potensoft.io.grids:read_geosoft,"dummies, kx and element sizes"
+grav_earth.m,potensoft.gui.operations:OPERATIONS['gm_layer'],
+gravity_earth_filter.m,potensoft.core.transforms:layer_filter,
+gravity_modeling.m,potensoft.gui.dialogs.modeling:ModelingDialog,3-D Gravity Modeling
+grid2dat.m,potensoft.io.grids:write_xyz,Grid > Grid2data
+grid_data.m,potensoft.core.gridding:grid_scattered,Grid > Grid Data
+grid_profile.m,potensoft.core.profiles:sample_profile,Profile > Grid Profile
+gridfit.m,potensoft.core.gridding:gridfit,nearest interpolation fixed
+hor_grad.m,potensoft.core.edges:horizontal_gradient_magnitude,
+hta.m,potensoft.core.edges:hyperbolic_tilt_angle,
+image_grid.m,potensoft.gui.main_window:MainWindow.open_item,open a grid as a map
+image_map.m,potensoft.gui.widgets.mapview:MapView,map type 'image'
+laplacian_lp_filter.m,potensoft.core.filters_freq:FILTERS['log'],Frequency Domain Filters
+list_grid_files.m,potensoft.gui.widgets.panels:ProjectPanel,
+list_model_files.m,potensoft.gui.widgets.panels:ProjectPanel,
+list_profile_files.m,potensoft.gui.widgets.panels:ProjectPanel,
+magnetic_modeling.m,potensoft.gui.dialogs.modeling:ModelingDialog,3-D Magnetic Modeling
+math_grid.m,potensoft.core.gridops:grid_math,safe expression evaluator
+menu_contour.m,potensoft.gui.widgets.panels:PropertiesPanel,map property tabs
+menu_filled_contour.m,potensoft.gui.widgets.panels:PropertiesPanel,map property tabs
+menu_image.m,potensoft.gui.widgets.panels:PropertiesPanel,map property tabs
+menu_mesh.m,potensoft.gui.widgets.panels:PropertiesPanel,map property tabs
+menu_pcolor.m,potensoft.gui.widgets.panels:PropertiesPanel,map property tabs
+menu_plan.m,potensoft.gui.widgets.panels:PropertiesPanel,map property tabs
+menu_plot.m,potensoft.gui.widgets.panels:PropertiesPanel,map property tabs
+menu_post.m,potensoft.gui.widgets.panels:PropertiesPanel,map property tabs
+menu_surf.m,potensoft.gui.widgets.panels:PropertiesPanel,map property tabs
+menu_surfc.m,potensoft.gui.widgets.panels:PropertiesPanel,map property tabs
+menu_vector.m,potensoft.gui.widgets.panels:PropertiesPanel,map property tabs
+menu_voxel.m,potensoft.gui.widgets.panels:PropertiesPanel,map property tabs
+mesh_map.m,potensoft.gui.widgets.mapview:MapView,map type 'mesh'
+multi_grid_profile.m,potensoft.core.profiles:sample_profile,Profile > Multi Grid Profile
+multi_prism.m,potensoft.core.prism:prism_fields,
+object_ID.m,potensoft.gui.widgets.mapview:MapView,status bar information
+one_prism.m,potensoft.core.prism:prism_fields,vectorised; corner singularity fixed
+open_model.m,potensoft.io.projects:read_model,
+open_profile.m,potensoft.io.projects:read_profiles,per-profile coordinates fixed
+pergram2.m,potensoft.core.spectrum:radial_spectrum,no plotting side effects
+plan.m,potensoft.gui.widgets.mapview:MapView,model map type 'plan'
+plan_voxel.m,potensoft.gui.widgets.mapview:MapView,model map type buttons
+plot_xy.m,potensoft.gui.widgets.mapview:MapView,profile plot ('plot')
+post_map.m,potensoft.gui.dialogs.tools:GriddingDialog,data post map in Grid Data; grid post map type 'post'
+potensoft.m,potensoft.gui.main_window:MainWindow,"Main window, menus, project lists"
+print_figure.m,potensoft.gui.widgets.mapview:MapView.print_map,
+projection_view.m,potensoft.gui.widgets.mapview:MapView,model map type 'projection'
+pse_grav.m,potensoft.gui.operations:OPERATIONS['gm_pseudograv'],
+pse_mag.m,potensoft.gui.operations:OPERATIONS['gm_pseudomag'],
+pseudo_gravity.m,potensoft.core.transforms:pseudo_gravity,
+pseudo_magnetic.m,potensoft.core.transforms:pseudo_magnetic,
+read_ASCII_grid.m,potensoft.io.grids:read_surfer_ascii,blanks become NaN
+read_ASCII_grid_cont.m,potensoft.io.grids:read_surfer_ascii,
+reduction_equator.m,potensoft.gui.operations:OPERATIONS['gm_rte'],dialog
+reduction_pole.m,potensoft.gui.operations:OPERATIONS['gm_rtp'],dialog
+remove_trend.m,potensoft.core.trend:remove_trend,cubic normal matrix fixed
+save_project.m,potensoft.io.projects:write_legacy_project,.prj and .pspy
+set_axes_color.m,potensoft.gui.widgets.panels:PropertiesPanel,background colour
+setcolormap.m,potensoft.gui.widgets.panels:PropertiesPanel,colormap
+smooth_data.m,potensoft.core.spectrum:moving_average,
+smooth_grid.m,potensoft.core.gridops:refine_grid,Grid > Smooth
+spatial_embos_east.m,potensoft.core.filters_spatial:PRESETS['emb_east'],Spatial Domain Filters
+spatial_embos_north.m,potensoft.core.filters_spatial:PRESETS['emb_north'],Spatial Domain Filters
+spatial_embos_northeast.m,potensoft.core.filters_spatial:PRESETS['emb_northeast'],Spatial Domain Filters
+spatial_embos_northwest.m,potensoft.core.filters_spatial:PRESETS['emb_northwest'],Spatial Domain Filters
+spatial_embos_south.m,potensoft.core.filters_spatial:PRESETS['emb_south'],Spatial Domain Filters
+spatial_embos_southeast.m,potensoft.core.filters_spatial:PRESETS['emb_southeast'],Spatial Domain Filters
+spatial_embos_southwest.m,potensoft.core.filters_spatial:PRESETS['emb_southwest'],Spatial Domain Filters
+spatial_embos_west.m,potensoft.core.filters_spatial:PRESETS['emb_west'],Spatial Domain Filters
+spatial_grad_east.m,potensoft.core.filters_spatial:PRESETS['grad_east'],Spatial Domain Filters
+spatial_grad_north.m,potensoft.core.filters_spatial:PRESETS['grad_north'],Spatial Domain Filters
+spatial_grad_northeast.m,potensoft.core.filters_spatial:PRESETS['grad_northeast'],Spatial Domain Filters
+spatial_grad_northwest.m,potensoft.core.filters_spatial:PRESETS['grad_northwest'],Spatial Domain Filters
+spatial_grad_south.m,potensoft.core.filters_spatial:PRESETS['grad_south'],Spatial Domain Filters
+spatial_grad_southeast.m,potensoft.core.filters_spatial:PRESETS['grad_southeast'],Spatial Domain Filters
+spatial_grad_southwest.m,potensoft.core.filters_spatial:PRESETS['grad_southwest'],Spatial Domain Filters
+spatial_grad_west.m,potensoft.core.filters_spatial:PRESETS['grad_west'],Spatial Domain Filters
+spatial_hp_hp1.m,potensoft.core.filters_spatial:PRESETS['hp_1'],Spatial Domain Filters
+spatial_hp_hp2.m,potensoft.core.filters_spatial:PRESETS['hp_2'],Spatial Domain Filters
+spatial_hp_mean.m,potensoft.core.filters_spatial:PRESETS['hp_mean'],Spatial Domain Filters
+spatial_lp_averaging.m,potensoft.core.filters_spatial:PRESETS['lp_average'],Spatial Domain Filters
+spatial_lp_gaussian.m,potensoft.core.filters_spatial:PRESETS['lp_gaussian'],Spatial Domain Filters
+spatial_lp_lp1.m,potensoft.core.filters_spatial:PRESETS['lp_1'],Spatial Domain Filters
+spatial_lp_lp2.m,potensoft.core.filters_spatial:PRESETS['lp_2'],Spatial Domain Filters
+spatial_lp_lp3.m,potensoft.core.filters_spatial:PRESETS['lp_3'],Spatial Domain Filters
+spatial_or1_prewittcol.m,potensoft.core.filters_spatial:PRESETS['prewitt_col'],Spatial Domain Filters
+spatial_or1_prewittrow.m,potensoft.core.filters_spatial:PRESETS['prewitt_row'],Spatial Domain Filters
+spatial_or1_robertscol.m,potensoft.core.filters_spatial:PRESETS['roberts_col'],Spatial Domain Filters
+spatial_or1_robertsrow.m,potensoft.core.filters_spatial:PRESETS['roberts_row'],Spatial Domain Filters
+spatial_or1_sobelcol.m,potensoft.core.filters_spatial:PRESETS['sobel_col'],Spatial Domain Filters
+spatial_or1_sobelrow.m,potensoft.core.filters_spatial:PRESETS['sobel_row'],Spatial Domain Filters
+spatial_or2_laplacian1.m,potensoft.core.filters_spatial:PRESETS['lap_1'],Spatial Domain Filters
+spatial_or2_laplacian2.m,potensoft.core.filters_spatial:PRESETS['lap_2'],Spatial Domain Filters
+spatial_or2_laplacian3.m,potensoft.core.filters_spatial:PRESETS['lap_3'],Spatial Domain Filters
+spatial_or2_laplacian4.m,potensoft.core.filters_spatial:PRESETS['lap_4'],Spatial Domain Filters
+spatial_sd_horizontal.m,potensoft.core.filters_spatial:PRESETS['sd_horizontal'],Spatial Domain Filters
+spatial_sd_vertical.m,potensoft.core.filters_spatial:PRESETS['sd_vertical'],Spatial Domain Filters
+spatial_user_defined.m,potensoft.core.filters_spatial:convolve_grid,User Defined Filters
+start.m,potensoft.gui.app:main,Program start (python -m potensoft / PotensoftPy.exe)
+strike.m,potensoft.gui.operations:OPERATIONS['ff_strike'],
+strike_filter.m,potensoft.core.filters_freq:strike_filter_response,grid offset fixed
+sun_shading.m,potensoft.gui.operations:OPERATIONS['gm_sun'],click to place the light
+surf_map.m,potensoft.gui.widgets.mapview:MapView,map type 'surface'
+surfc_map.m,potensoft.gui.widgets.mapview:MapView,map type 'surfc'
+tanh_bp_filter.m,potensoft.core.filters_freq:FILTERS['tanh_bp'],Frequency Domain Filters
+tanh_bs_filter.m,potensoft.core.filters_freq:FILTERS['tanh_bs'],Frequency Domain Filters
+tanh_hp_filter.m,potensoft.core.filters_freq:FILTERS['tanh_hp'],Frequency Domain Filters
+tanh_lp_filter.m,potensoft.core.filters_freq:FILTERS['tanh_lp'],Frequency Domain Filters
+taper2d.m,potensoft.core.fft:legacy_taper,zero column and overshoot fixed
+theta.m,potensoft.core.edges:theta_map,
+tilt.m,potensoft.core.edges:tilt_angle,
+tilt_der.m,potensoft.core.edges:tilt_derivative,
+transform_grid.m,potensoft.core.gridops:transform_grid,
+transformation_T_to_x.m,potensoft.core.transforms:component_transform,phase and wavenumber sign fixed
+transformation_T_to_y.m,potensoft.core.transforms:component_transform,phase and wavenumber sign fixed
+transformation_T_to_z.m,potensoft.core.transforms:component_transform,phase and wavenumber sign fixed
+transformation_x_to_T.m,potensoft.core.transforms:component_transform,phase and wavenumber sign fixed
+transformation_x_to_y.m,potensoft.core.transforms:component_transform,phase and wavenumber sign fixed
+transformation_x_to_z.m,potensoft.core.transforms:component_transform,phase and wavenumber sign fixed
+transformation_y_to_T.m,potensoft.core.transforms:component_transform,phase and wavenumber sign fixed
+transformation_y_to_x.m,potensoft.core.transforms:component_transform,phase and wavenumber sign fixed
+transformation_y_to_z.m,potensoft.core.transforms:component_transform,phase and wavenumber sign fixed
+transformation_z_to_T.m,potensoft.core.transforms:component_transform,phase and wavenumber sign fixed
+transformation_z_to_x.m,potensoft.core.transforms:component_transform,phase and wavenumber sign fixed
+transformation_z_to_y.m,potensoft.core.transforms:component_transform,phase and wavenumber sign fixed
+trendrem.m,potensoft.gui.operations:OPERATIONS['gm_trend'],
+uitabpanel.m,potensoft.gui.widgets.panels:PropertiesPanel,Qt tabs
+upward_continuation.m,potensoft.core.transforms:upward_continuation,
+vector_map.m,potensoft.gui.widgets.mapview:MapView,map type 'vector'
+vert_integration.m,potensoft.gui.operations:OPERATIONS['gm_vint'],
+voxel.m,potensoft.gui.widgets.mapview:MapView,voxel drawing
+voxel_view.m,potensoft.gui.widgets.mapview:MapView,model map type 'voxel'
+wavelet_decon.m,potensoft.core.restoration:wavelet_decomposition,PyWavelets
+wiener.m,potensoft.gui.operations:OPERATIONS['ff_wiener'],
+wienerFilter.m,potensoft.core.restoration:wiener_deconvolution,exact port
+write_ASCII_grid.m,potensoft.io.grids:write_surfer_ascii,full precision header
+write_header.m,potensoft.io.projects:write_legacy_project,
+write_mod.m,potensoft.io.projects:write_legacy_model,%g instead of %i

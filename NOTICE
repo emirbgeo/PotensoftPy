@@ -1,0 +1,26 @@
+PotensoftPy: gravity and magnetic data mapping, processing, modelling and inversion
+Copyright (C) 2026 Emir Balkan
+Eskişehir Technical University, Institute of Earth and Space Sciences, Eskişehir/Türkiye
+
+This program is free software: you can redistribute it and/or modify it under the terms of
+version 3 of the GNU General Public License as published by the Free Software Foundation.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+See the GNU General Public License in the file LICENSE, or <https://www.gnu.org/licenses/>.
+
+SPDX-License-Identifier: GPL-3.0-only
+
+Potensoft 1.0
+  PotensoftPy is a Python migration of the MATLAB program Potensoft 1.0, (c) 2009 M. Özgü
+  Arısoy and Ünal Dikmen, Ankara University, published with the permission of its authors.
+  Arısoy MÖ, Dikmen Ü (2011) Computers & Geosciences 37(7):935-942,
+  doi:10.1016/j.cageo.2011.02.008
+
+Parts under other terms
+  potensoft/core/gridding.py holds a Python port of "Surface Fitting using gridfit" by John
+    D'Errico: BSD licence, packaging/licenses/gridfit_license.txt.
+  paper/data/eskisehir/ holds the 2015 Eskişehir gravity survey: Creative Commons Attribution
+    4.0 International, see the README in that folder.
+  The Windows release also contains third party libraries under their own licences. They are
+    listed in THIRD_PARTY_NOTICES.txt, with their texts in the licenses folder.
