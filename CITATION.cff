@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use PotensoftPy, please cite it as below."
 type: software
 title: "PotensoftPy: gravity and magnetic data mapping, processing, modelling and inversion"
-abstract: "PotensoftPy is an open source Python program for gravity and magnetic data. It reimplements every routine of the MATLAB program Potensoft 1.0 behind a new interface, corrects 33 issues found by tests against known answers, and adds two and three dimensional modelling and inversion, gravity reduction from gravimeter readings, global gravity model grids, density interface inversion, local stress from geoid heights, and further separation, edge detection and gridding tools."
+abstract: "PotensoftPy is an open source Python program for gravity and magnetic data. It reimplements every routine of the MATLAB program Potensoft 1.0 behind a new interface, corrects 33 issues found by reading the original code and by tests of the new functions against known answers, and adds two and three dimensional modelling and inversion, gravity reduction from gravimeter readings, global gravity model grids, density interface inversion, local stress from geoid heights, and further separation, edge detection and gridding tools."
 authors:
   - family-names: "Balkan"
     given-names: "Emir"

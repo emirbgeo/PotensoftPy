@@ -106,8 +106,9 @@ absolute deviation of the right-hand side, in percent.
   misfit stays the same. The methods paragraph says so. On the Eskişehir lines L1 to L5 (445
   stations, default mesh, limits ±0.5 g/cm³) β = 1, 2 and 3 all fit to 0.50 mGal RMS, while the
   volume weighted centroid of the contrast moved from 3.9 to 4.8 km below the surface.
-* The level of a model is not data. A constant shift fitted with the model and a uniform density are
-  interchangeable, so only differences of density within a layer mean something. On the Eskişehir lines the
+* The level of a model is not data. A constant shift fitted with the model and a uniform density
+  trade off strongly: on a finite mesh under topography a uniform density gives a nearly constant field, which the
+  shift absorbs. So read differences of density within a layer, not its level. On the Eskişehir lines the
   shift can be fixed anywhere from −80 to −30 mGal with the same misfit: the largest contrast 1 km below sea
   level then goes from 0.37 to 0.20 g/cm³, while its height above the median of that slice stays at 0.28.
   Report contrasts against a background, not against zero.

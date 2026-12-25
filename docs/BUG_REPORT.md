@@ -4,14 +4,14 @@ Every one of the 209 MATLAB files was read and mapped to a Python function. The 
 in that reading and in tests of the new functions against known answers. What stands behind each one
 depends on its class:
 
-* **A**, eight defects that change results on ordinary input. Each was measured on the original MATLAB code
-  by a script in `paper/matlab_checks`, whose README lists the results. Six of them (1, 2, 4, 5, 20, 21)
+* **A**, eight defects that change results on ordinary input. Each was measured in MATLAB by a script in
+  `paper/matlab_checks`, whose README lists the results. Six of them (1, 2, 4, 5, 20, 21)
   also have a line by line Python port of the original routine in `potensoft/core/legacy.py`, so the tests
   can run old and new side by side without MATLAB; the other two are a set of kernels (15), read from the
   original files, and a call to a toolbox function (24).
 * **B**, fifteen defects found by reading the code that affect particular input or settings, or show the
-  user something misleading. They were not measured on the original program, except 8 and 9, whose routine
-  `taper2d.m` is ported as well.
+  user something misleading. They were not measured in MATLAB; 8 and 9 were reproduced with a line by line
+  Python port of their routine `taper2d.m`.
 * **C**, ten points of robustness, usability or portability.
 
 There are no line by line ports of the other routines: a new function was tested against an analytic field,

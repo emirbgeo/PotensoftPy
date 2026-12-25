@@ -21,7 +21,8 @@ them stand at points of the lines (column *Also station*) and count as bases, no
 
 Where the numbers come from: the workbook was computed with Python scripts (normal gravity at the station height in
 closed form, from Boule 0.7.0; terrain correction from SRTM tiles of 1", which are not included). The program's own gravity
-reduction, started from the 580 readings, the value of base L5-B1 and the terrain corrections of the workbook, gives the
+reduction, started from the 580 readings in the column *Reading at ground mark (mGal)* (the CG-5 reading after the
+gravimeter's own tide correction, plus 0.3086 mGal per metre of instrument height), the value of base L5-B1 and the terrain corrections of the workbook, gives the
 same observed gravity to 0.03 µGal and the same complete Bouguer anomaly to 7.3 µGal at most; the latter difference is
 that of its second order height correction. With its own terrain correction from the same tiles the complete Bouguer
 anomaly agrees to 0.015 mGal rms and 0.06 mGal at most. The first lines printed by the command below show these

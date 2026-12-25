@@ -186,8 +186,8 @@ def test_occam_recovers_buried_body_and_dc():
     ln = synthetic_line(noise=0.05, dc=7.0)
     mesh = build_mesh(ln, MeshSettings(start_h=100, factor=1.15, n_layers=14, pad_cells=6))
     lm = LineModel.new(mesh)
-    # A fitted DC shift and a uniform background contrast are interchangeable (a wide deep layer acts
-    # as a constant).  With negative contrasts allowed part of the shift goes into a background;
+    # A fitted DC shift and a uniform background contrast trade off strongly (a wide deep layer acts
+    # nearly as a constant).  With negative contrasts allowed part of the shift goes into a background;
     # with non-negative contrasts it cannot, and the shift is recovered.
     st = InversionSettings(kind="grav", uncertainty=0.05, lower=-0.1, upper=0.5, dc="invert", depth_beta=1.0)
     r = invert(ln, lm, st)

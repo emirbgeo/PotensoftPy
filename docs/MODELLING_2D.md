@@ -103,8 +103,8 @@ both data sets together.
 * **Smallest feasible limit** (Parker, 1974): the smallest symmetric contrast limit with which any
   model on the mesh fits the data to the given RMS. Limits below it cannot work; a deeper base lowers
   it. Compute it before choosing limits.
-* **DC shift**: a constant shift and a uniform background contrast are interchangeable (a wide, deep
-  layer acts as a constant). When the shift is fitted, the absolute level of the model is set by the
+* **DC shift**: a constant shift and a uniform background contrast trade off almost completely (a wide,
+  deep layer acts nearly as a constant). When the shift is fitted, the absolute level of the model is set by the
   smallness term and the limits, not by the data, and the result box says so. Lines on one datum need
   one shift: batch runs fix the same shift on every line (the median of all lines by default).
   On the Eskişehir lines L1 to L5 a shift fitted per line came out between −8.4 and −84.2 mGal and

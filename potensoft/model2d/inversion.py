@@ -626,8 +626,8 @@ def invert(line, lm: LineModel, settings: InversionSettings, progress: Optional[
     if st.dc == "invert":
         bg = float(np.median(cells))
         msgs.append(f"DC shift {dc:.4g} {DATA_UNIT[kind]} fitted with the model. A constant shift and a uniform "
-                    f"background contrast are interchangeable, so the absolute level of the model is set by the "
-                    f"smallness term and the limits, not by the data (median cell value {bg:.3g}).")
+                    f"background contrast trade off strongly, so the absolute level of the model is set mostly by "
+                    f"the smallness term and the limits, hardly by the data (median cell value {bg:.3g}).")
     chi = stats.get("chi", np.nan)
     if np.isfinite(chi) and chi < 0.7 * st.target_chi:
         msgs.append(f"the fit ({stats['rms']:.3g} {DATA_UNIT[kind]} RMS) is tighter than the stated uncertainty: "
