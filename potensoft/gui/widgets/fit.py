@@ -436,15 +436,16 @@ class _SplitterFitter(QObject):
 
     def _try(self):
         sp = self._sp
-        if not _alive(sp) or not sp.isVisible():
+        if not _alive(self) or not _alive(sp) or not sp.isVisible():
             return False
         sizes = sp.sizes()
         laid_out = sp.width() > 0 and abs(sum(sizes) + sp.handleWidth() - sp.width()) <= 4
         if not laid_out:
             return False
         _fit_splitter(sp)
-        sp.removeEventFilter(self)
-        self.deleteLater()
+        if _alive(self) and _alive(sp):       # the new sizes redraw at once, and a second call in there may be done first
+            sp.removeEventFilter(self)
+            self.deleteLater()
         return True
 
     def eventFilter(self, obj, ev):

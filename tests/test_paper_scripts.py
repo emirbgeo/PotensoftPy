@@ -29,19 +29,27 @@ def test_supplement_workbook(tmp_path):
 def test_eskisehir_data_give_the_numbers_of_the_field_example():
     pd = pytest.importorskip("pandas")
     pytest.importorskip("openpyxl")
+    import numpy as np
     from potensoft.model2d.project import Project2D
     from potensoft.model3d.project import Project3D
     d = os.path.join(ROOT, "paper", "data", "eskisehir")
     xl = os.path.join(d, "Eskisehir_gravity_reduced.xlsx")
     st = pd.read_excel(xl, "Anomalies")
-    cba = st["Complete Bouguer anomaly (mGal)"]
-    assert (st["Type (B/S)"] == "S").sum() == 445 and (st["Type (B/S)"] == "B").sum() == 12
+    stations = st.loc[st["Type (B/S)"] == "S", "Point"].tolist()
+    cba = st.loc[st["Type (B/S)"] == "S", "Complete Bouguer anomaly (mGal)"]
+    assert len(stations) == 445 and (st["Type (B/S)"] == "B").sum() == 12
     assert len(pd.read_excel(xl, "Readings")) == 580
     assert round(cba.min(), 1) == -70.0 and round(cba.max(), 1) == -30.8
     p2 = Project2D.load(os.path.join(d, "Eskisehir_L1-L5_2D.p2d"))
-    assert p2.model("L2").mesh.n == 1586 and p2.inversion["grav"].norm == "L2"
+    assert p2.model("L2").mesh.n == 1547 and p2.inversion["grav"].norm == "L2"
+    assert sorted(q for ln in p2.survey.lines for q in ln.station) == sorted(stations)      # no base among the data
     p3 = Project3D.load(os.path.join(d, "Eskisehir_L1-L5_3D.p3d"))
-    assert p3.model.mesh.n == 12636 and len(p3.survey) == 457
+    assert p3.model.mesh.n == 12636 and sorted(p3.survey.station) == sorted(stations)
+    # the shipped 2D project is what the workbook gives
+    make = _load("make_eskisehir_projects")
+    again = make.project_2d(make.stations(d))
+    for name, lm in p2.models.items():
+        assert np.allclose(again.models[name].props["grav"].values, lm.props["grav"].values, atol=1e-6)
 
 
 def test_program_reduces_the_survey_from_its_raw_readings(capsys):

@@ -10,6 +10,8 @@ paper/matlab_checks.
 The survey files are in paper/data/eskisehir (see its README); a folder given to --eskisehir must hold
 Eskisehir_gravity_reduced.xlsx, Eskisehir_L1-L5_2D.p2d and Eskisehir_L1-L5_3D.p3d; the inversions run with the
 settings the paper states, whatever settings the project files were last saved with (any it replaces are listed).
+paper/make_eskisehir_projects.py builds the two project files from the workbook.  The models and the numbers of the
+survey use the 445 stations; the bases serve the drift and the tie to the absolute datum.
 The survey part needs pandas and openpyxl. Harmonica (0.7.0 in the paper) and xrft are needed for the comparisons with
 independent code; without them those numbers are skipped and the script says so. Run times depend on the computer;
 the script prints the processor it ran on.
@@ -521,12 +523,13 @@ def reduce_from_readings(st, rd, dem=None):
            f"a base {1000 * np.abs(adj.residual[at_base]).max():.1f} microGal")
     value = dict(zip(occ.site, adj.g))
     g = np.array([value[q] for q in st["Point"]])
-    d = 1000 * (g - st["Observed gravity (mGal)"].to_numpy(float))
+    at = (st["Type (B/S)"] == "S").to_numpy()
+    d = 1000 * (g - st["Observed gravity (mGal)"].to_numpy(float))[at]
     col = compute_anomalies(AnomalyInput(st["Point"].to_numpy(object), st["Longitude"].to_numpy(float),
                                          st["Latitude"].to_numpy(float), st["H orthometric (m)"].to_numpy(float), g)).columns
     cba = col["spherical_bouguer_anomaly"] + st["Terrain correction (mGal)"].to_numpy(float)
-    e = 1000 * (cba - st["Complete Bouguer anomaly (mGal)"].to_numpy(float))
-    report("3.4", "the program against the workbook, 457 points: largest difference of the observed gravity and of the "
+    e = 1000 * (cba - st["Complete Bouguer anomaly (mGal)"].to_numpy(float))[at]
+    report("3.4", f"the program against the workbook, {at.sum()} stations: largest difference of the observed gravity and of the "
                   "complete Bouguer anomaly (microGal)", f"{np.abs(d).max():.2f} and {np.abs(e).max():.1f}, the latter from "
                   "the second order height correction (workbook: closed form)")
     if dem is None:
@@ -539,8 +542,8 @@ def reduce_from_readings(st, rd, dem=None):
     lv = build_levels(src, lon, lat)
     ts = TerrainSettings(datum_offset=estimate_datum_offset(lv.fine, lon, lat, h)[0])
     tc = terrain_correction(lon, lat, h, default_zones(lv.fine, lv.medium, lv.coarse, ts), ts)
-    d = tc.tc - st["Terrain correction (mGal)"].to_numpy(float)
-    e = col["spherical_bouguer_anomaly"] + tc.tc - st["Complete Bouguer anomaly (mGal)"].to_numpy(float)
+    d = (tc.tc - st["Terrain correction (mGal)"].to_numpy(float))[at]
+    e = (col["spherical_bouguer_anomaly"] + tc.tc - st["Complete Bouguer anomaly (mGal)"].to_numpy(float))[at]
     report("3.4", "the same with the program's own terrain correction: rms and largest difference of the terrain correction, "
                   "and of the complete Bouguer anomaly (mGal)", f"{np.sqrt(np.mean(d ** 2)):.3f}, {np.abs(d).max():.3f}; "
                   f"{np.sqrt(np.mean(e ** 2)):.3f}, {np.abs(e).max():.3f}" + "".join(f" ({n})" for n in tc.notes))
@@ -619,8 +622,8 @@ def eskisehir_numbers(folder, out, dem=None):
            f"rms {np.sqrt(np.mean(dif ** 2)):.1f} microGal, largest {np.abs(dif).max():.1f} microGal, "
            f"correlation {np.corrcoef(tc, cg5)[0, 1]:.4f}, CG-5 range {1000 * cg5.min():.0f} to {1000 * cg5.max():.0f} microGal")
     reduce_from_readings(st, rd, dem)
-    cba = st["Complete Bouguer anomaly (mGal)"]
     s_ = st[st["Type (B/S)"] == "S"]
+    cba = s_["Complete Bouguer anomaly (mGal)"]
     report("3.4", "stations and bases; readings; complete Bouguer anomaly range (mGal)",
            f"{len(s_)} stations, {int((st['Type (B/S)'] == 'B').sum())} bases; {len(rd)} readings; "
            f"{cba.min():.1f} to {cba.max():.1f}")
@@ -635,7 +638,7 @@ def eskisehir_numbers(folder, out, dem=None):
     report("3.4", "published map minus complete Bouguer anomaly, a constant alone: residual standard deviation (mGal); with the "
                   "terrain term, mean residual of each line (mGal)", f"{(off - off.mean()).std(ddof=1):.2f}; " + ", ".join(
                       f"{k} {v:+.2f}" for k, v in res.groupby(s_["Point"].str.split("-").str[0]).mean().items()))
-    flag = st["QC flag"].fillna("")
+    flag = s_["QC flag"].fillna("")
     report("3.4", "stations with a quality flag", ", ".join(f"{k}: {v}" for k, v in flag[flag != ""].value_counts().items()))
     curv, hs = s_["Bullard B, cap minus plate (mGal)"], s_["H orthometric (m)"]
     report("3.4", "published map minus complete Bouguer anomaly (mGal)",
@@ -643,8 +646,8 @@ def eskisehir_numbers(folder, out, dem=None):
            f"correction and height {np.corrcoef(tc_, hs)[0, 1]:.2f}, terrain correction and curvature term "
            f"{np.corrcoef(tc_, curv)[0, 1]:.2f}, curvature term and height {np.corrcoef(curv, hs)[0, 1]:.2f}")
     report("3.4", "terrain corrections (mGal); heights (m)",
-           f"{st['Terrain correction (mGal)'].min():.2f} to {st['Terrain correction (mGal)'].max():.2f}; "
-           f"{st['H orthometric (m)'].min():.0f} to {st['H orthometric (m)'].max():.0f}")
+           f"{s_['Terrain correction (mGal)'].min():.2f} to {s_['Terrain correction (mGal)'].max():.2f}; "
+           f"{s_['H orthometric (m)'].min():.0f} to {s_['H orthometric (m)'].max():.0f}")
     p2 = Project2D.load(os.path.join(folder, "Eskisehir_L1-L5_2D.p2d"))
     ln = [x for x in p2.survey.lines if x.name == "L2"][0]
     lm = p2.model("L2")
@@ -666,9 +669,7 @@ def eskisehir_numbers(folder, out, dem=None):
     report("3.4", "3D model, 1 km below sea level: rms misfit (mGal); largest contrast, median of the slice, and largest "
                   "contrast above the median (g/cm3)",
            f"{np.sqrt(np.mean((r3.calc - p3.survey.grav) ** 2)):.2f}; {top:.2f}, {med3:.2f}, {top - med3:.2f}")
-    xy = st.set_index("Point").loc[[q for q in st["Point"]], ["Easting UTM36N (m)", "Northing UTM36N (m)", "QC flag"]]
-    near = [int(np.argmin(np.hypot(xy.iloc[:, 0] - a_, xy.iloc[:, 1] - b_))) for a_, b_ in zip(p3.survey.x, p3.survey.y)]
-    field_sensitivity(p3, s3, xy["QC flag"].notna().to_numpy()[near])
+    field_sensitivity(p3, s3, s_.set_index("Point").loc[p3.survey.station, "QC flag"].notna().to_numpy())
     sec = section_grid(ln, lm, "grav")
     med2 = float(np.nanmedian(sec.z))
     report("3.4", "2D section of line L2: median contrast subtracted in Fig. 6d (g/cm3)", f"{med2:.2f}")
@@ -682,7 +683,7 @@ def eskisehir_numbers(folder, out, dem=None):
     E = st["Easting UTM36N (m)"] / 1000 - e0
     Nn = st["Northing UTM36N (m)"] / 1000 - n0
     isb = st["Type (B/S)"] == "B"
-    sc = a.scatter(E[~isb], Nn[~isb], c=cba[~isb], s=5, cmap="viridis", lw=0)
+    sc = a.scatter(E[~isb], Nn[~isb], c=cba, s=5, cmap="viridis", lw=0)
     a.scatter(E[isb], Nn[isb], marker="^", s=22, facecolor="white", edgecolor="#1a1a1a", lw=0.8, zorder=3)
     a.set_aspect("equal"); a.set_xlabel("Easting − 290 km (km)"); a.set_ylabel("Northing − 4400 km (km)")
     a.set_title("Bouguer anomaly")
@@ -700,7 +701,7 @@ def eskisehir_numbers(folder, out, dem=None):
     lim = 0.25
     c.imshow(sl.z - med3, origin="lower", extent=(sl.xmin / 1000 - e0, sl.xmax / 1000 - e0, sl.ymin / 1000 - n0, sl.ymax / 1000 - n0),
              cmap="RdBu_r", vmin=-lim, vmax=lim, interpolation="nearest")
-    c.scatter(E, Nn, s=0.8, color="#1a1a1a", lw=0)
+    c.scatter(E[~isb], Nn[~isb], s=0.8, color="#1a1a1a", lw=0)
     c.set_aspect("equal"); c.set_xlabel("Easting − 290 km (km)"); c.set_ylabel("Northing − 4400 km (km)")
     c.set_title("3D model, 1 km b.s.l.")
     im = d.imshow(sec.z - med2, origin="lower", extent=(sec.xmin / 1000, sec.xmax / 1000, sec.ymin / 1000, sec.ymax / 1000),

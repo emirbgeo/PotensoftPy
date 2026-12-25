@@ -9,7 +9,7 @@ authors:
     orcid: "https://orcid.org/0000-0002-3540-879X"
     affiliation: "Eskişehir Technical University, Institute of Earth and Space Sciences, Eskişehir, Türkiye"
     email: "emirb@eskisehir.edu.tr"
-version: "2.8.2"
+version: "2.8.3"
 identifiers:
   - type: doi
     value: "10.5281/zenodo.25610318"

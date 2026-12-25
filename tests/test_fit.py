@@ -145,7 +145,7 @@ class _Wide(QDialog):
         self.sa, self.sp = sa, sp
 
 
-def test_dialog_fits_the_screen_and_its_panel_is_never_cut(qtbot):
+def test_dialog_fits_the_screen_and_its_panel_is_never_cut(qtbot, monkeypatch):
     from potensoft.gui.widgets.windows import fit_to_screen
     d = _Wide()
     qtbot.addWidget(d)
@@ -163,6 +163,11 @@ def test_dialog_fits_the_screen_and_its_panel_is_never_cut(qtbot):
     assert content.minimumSizeHint().width() <= d.sa.viewport().width() or \
         d.sa.horizontalScrollBarPolicy() != Qt.ScrollBarAlwaysOff
     assert d.sp.sizes()[0] > 200                      # the settings side was widened
+    # the redraw that new sizes cause may finish and delete the fitter while it is still at work
+    import shiboken6
+    fitter = F._SplitterFitter(d.sp)
+    monkeypatch.setattr(F, "_fit_splitter", lambda sp: shiboken6.delete(fitter))
+    assert fitter._try() and not fitter._try()
 
 
 def test_flow_layout_rows():

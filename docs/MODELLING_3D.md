@@ -103,9 +103,9 @@ absolute deviation of the right-hand side, in percent.
 
 * Potential field data do not fix depth. The vertical distribution of a 3-D model comes from the depth
   weighting, the regularisation and the limits; change β and the bodies move up or down while the
-  misfit stays the same. The methods paragraph says so. On the Eskişehir lines L1 to L5 (457
+  misfit stays the same. The methods paragraph says so. On the Eskişehir lines L1 to L5 (445
   stations, default mesh, limits ±0.5 g/cm³) β = 1, 2 and 3 all fit to 0.50 mGal RMS, while the
-  volume weighted centroid of the contrast moved from 3.8 to 4.8 km below the surface.
+  volume weighted centroid of the contrast moved from 3.9 to 4.8 km below the surface.
 * The level of a model is not data. A constant shift fitted with the model and a uniform density are
   interchangeable, so only differences of density within a layer mean something. On the Eskişehir lines the
   shift can be fixed anywhere from −80 to −30 mGal with the same misfit: the largest contrast 1 km below sea
