@@ -13,6 +13,20 @@ through base L5-B1.
 | `Eskisehir_L1-L5_2D.p2d` | PotensoftPy 2D project: the five lines, their meshes and their models, inverted with the settings of the paper. |
 | `Eskisehir_L1-L5_3D.p3d` | PotensoftPy 3D project: all stations, the prism mesh and the model, inverted with the settings of the paper. |
 
+How the counts fit together: 580 readings are 445 at stations, 132 at the 12 bases and 3 at a point without coordinates
+(X21, field name L2-B1-10 on 21 August 2015), which only helps to fix the drift of that day. The 3D inversion uses the
+445 stations and the 12 bases, 457 points. Two more stations on line L4 (P84 and P85) were read but have no recorded
+position and are left out.
+
+Where the numbers come from: the workbook was computed with Python scripts (normal gravity at the station height in
+closed form, from Boule 0.7.0; terrain correction from SRTM tiles of 1", which are not included). The program's own gravity
+reduction, started from the 580 readings, the value of base L5-B1 and the terrain corrections of the workbook, gives the
+same observed gravity to 0.03 µGal and the same complete Bouguer anomaly to 7.3 µGal at most; the latter difference is
+that of its second order height correction. With its own terrain correction from the same tiles the complete Bouguer
+anomaly agrees to 0.014 mGal rms and 0.06 mGal at most. The first lines printed by the command below show these
+comparisons; the last one needs `--dem download`, which fetches 20 elevation tiles, or `--dem <folder>`. The tie
+to the absolute base (18 readings in 2017) enters as one value; its readings are not included.
+
 Regenerate every number of Section 3.4 and Fig. 6 with
 
     python paper/reproduce_figures.py --out results --eskisehir paper/data/eskisehir

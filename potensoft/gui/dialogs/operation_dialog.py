@@ -171,7 +171,17 @@ class OperationDialog(QDialog):
             self.pad_frac = QDoubleSpinBox()
             self.pad_frac.setRange(0.0, 2.0)
             self.pad_frac.setSingleStep(0.05)
-            self.pad_frac.setValue(0.5)
+            self.pad_frac.setValue(self.op.padding.fraction)
+            self.pad_method.setCurrentIndex(self.pad_method.findData(self.op.padding.method))
+            self.pad_slopes = QDoubleSpinBox()
+            self.pad_slopes.setRange(0.0, 50.0)
+            self.pad_slopes.setSingleStep(1.0)
+            self.pad_slopes.setDecimals(1)
+            self.pad_slopes.setValue(self.op.padding.slope_smoothing)
+            self.pad_slopes.setSuffix(" cells")
+            self.pad_slopes.setToolTip("Smooth cubic padding only: the slopes at the edges are smoothed along the edge\n"
+                                       "with this standard deviation before the padding continues them. 0 = off.\n"
+                                       "Operators that divide by the field direction need it on noisy grids.")
             self.blank_fill = QComboBox()
             for m in FILL_METHODS:
                 self.blank_fill.addItem(FILL_LABELS[m], m)
@@ -187,10 +197,12 @@ class OperationDialog(QDialog):
                                        "2 to 3 cells for first derivatives, more for higher orders.")
             pf.addRow("Edge padding:", self.pad_method)
             pf.addRow("Padding fraction per side:", self.pad_frac)
+            pf.addRow("Smooth the edge slopes:", self.pad_slopes)
             pf.addRow("Blank filling:", self.blank_fill)
             pf.addRow("Blank result near data edges:", self.trim_cells)
             self.pad_method.currentIndexChanged.connect(self._changed)
             self.pad_frac.valueChanged.connect(self._changed)
+            self.pad_slopes.valueChanged.connect(self._changed)
             self.blank_fill.currentIndexChanged.connect(self._changed)
             self.trim_cells.valueChanged.connect(self._changed)
             lv.addWidget(Collapsible("Edge treatment: padding, blanks, edge band", pad_w))
@@ -335,7 +347,7 @@ class OperationDialog(QDialog):
         if not self.op.uses_padding:
             return Padding()
         return Padding(self.pad_method.currentData(), float(self.pad_frac.value()),
-                       blank_fill=self.blank_fill.currentData())
+                       blank_fill=self.blank_fill.currentData(), slope_smoothing=float(self.pad_slopes.value()))
 
     def trim(self) -> int:
         return int(self.trim_cells.value()) if self.op.uses_padding else 0

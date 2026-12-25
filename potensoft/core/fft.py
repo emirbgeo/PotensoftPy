@@ -20,7 +20,7 @@ from scipy import ndimage
 
 PAD_METHODS = ("cubic", "legacy", "ramp", "taper", "mirror", "edge", "zero", "none")
 PAD_LABELS = {
-    "cubic": "Smooth cubic edge merge, 50% padding, overshoot controlled (recommended)",
+    "cubic": "Smooth cubic edge merge, overshoot controlled (recommended)",
     "legacy": "Potensoft size (next power of two) with cubic edge merge",
     "ramp": "Linear ramps to the east and north, square, next power of two of 1.2 n",
     "taper": "Mirror + cosine taper to zero",
@@ -39,6 +39,8 @@ class Padding:
     fraction: float = 0.5    # pad on each side as a fraction of the grid size
     minimum: int = 8         # at least this many cells on each side
     blank_fill: str = "polyharmonic"   # how blank (NaN) nodes are filled first: polyharmonic | nearest
+    slope_smoothing: float = 0.0       # 'cubic' only: standard deviation (cells) of a Gaussian that smooths the
+                                       # edge slopes along the edge; 0 = slopes of the last two nodes, unsmoothed
 
     def __post_init__(self):
         if self.method not in PAD_METHODS:
@@ -49,6 +51,12 @@ class Padding:
 
 
 DEFAULT_PADDING = Padding()
+
+# Operators that divide by the direction factor of a field or a magnetisation (reduction to the pole and to the
+# equator, pseudo gravity, component conversions) amplify a narrow fan of wavenumbers perpendicular to the
+# declination.  A wide bridge between the edges, and noise in the slopes it starts from, put energy exactly there,
+# so these operators use a narrow bridge whose slopes are smoothed along the edge (docs/EDGE_EFFECTS.md, section E).
+DIRECTION_PADDING = Padding(fraction=0.25, slope_smoothing=4.0)
 
 
 # ----------------------------------------------------------------------------- wavenumbers
@@ -143,8 +151,19 @@ def _bridge(v_end, v_start, s_end, s_start, gap, data_range, adaptive):
     return (1.0 - w) * pc + w * pd
 
 
+def _edge_slopes(a: np.ndarray, smoothing: float):
+    """Slope per node at the last and at the first column of ``a``.  With ``smoothing`` > 0 the central slope of
+    the three outermost nodes, smoothed along the edge by a Gaussian of that standard deviation (cells)."""
+    if smoothing <= 0 or a.shape[1] < 3:
+        return a[:, -1] - a[:, -2], a[:, 1] - a[:, 0]
+    s_end = 0.5 * (a[:, -1] - a[:, -3])
+    s_start = 0.5 * (a[:, 2] - a[:, 0])
+    return (ndimage.gaussian_filter1d(s_end, smoothing, mode="nearest"),
+            ndimage.gaussian_filter1d(s_start, smoothing, mode="nearest"))
+
+
 def legacy_taper(g: np.ndarray, ny_pad: int, nx_pad: int, r0: int, c0: int,
-                 adaptive: bool = False) -> np.ndarray:
+                 adaptive: bool = False, slope_smoothing: float = 0.0) -> np.ndarray:
     """Corrected, vectorised port of Potensoft's ``taper2d.m``.
 
     The data is placed at offset (r0, c0) and each row, then each column, is
@@ -159,6 +178,8 @@ def legacy_taper(g: np.ndarray, ny_pad: int, nx_pad: int, r0: int, c0: int,
     taper2d filled the padding with values five to six times the data
     amplitude, and a plain cubic over the wider padding used here would reach
     about twenty times; that energy leaks into the filtered result.
+
+    ``slope_smoothing`` > 0 smooths the edge slopes along the edge (see :class:`Padding`).
     """
     nr, nc = g.shape
     gt = np.zeros((ny_pad, nx_pad))
@@ -166,14 +187,14 @@ def legacy_taper(g: np.ndarray, ny_pad: int, nx_pad: int, r0: int, c0: int,
     rng = float(np.ptp(g)) or 1.0
     gapc = nx_pad - nc
     if gapc > 0:
-        b = _bridge(g[:, -1], g[:, 0], g[:, -1] - g[:, -2], g[:, 1] - g[:, 0], gapc, rng, adaptive)
+        b = _bridge(g[:, -1], g[:, 0], *_edge_slopes(g, slope_smoothing), gapc, rng, adaptive)
         right = nx_pad - (c0 + nc)
         gt[r0:r0 + nr, c0 + nc:] = b[:, :right]
         gt[r0:r0 + nr, :c0] = b[:, right:]
     gapr = ny_pad - nr
     if gapr > 0:
         cols = gt[r0:r0 + nr, :]          # data rows, already bridged along x
-        b = _bridge(cols[-1], cols[0], cols[-1] - cols[-2], cols[1] - cols[0], gapr, rng, adaptive).T
+        b = _bridge(cols[-1], cols[0], *_edge_slopes(cols.T, slope_smoothing), gapr, rng, adaptive).T
         bottom = ny_pad - (r0 + nr)
         gt[r0 + nr:, :] = b[:bottom]
         gt[:r0, :] = b[bottom:]
@@ -230,7 +251,8 @@ def pad_array(z: np.ndarray, padding: Padding = DEFAULT_PADDING):
     bottom, right = NY - ny - top, NX - nx - left
     widths = ((top, bottom), (left, right))
     if method == "cubic":
-        return legacy_taper(z, NY, NX, top, left, adaptive=True), (top, left)
+        return legacy_taper(z, NY, NX, top, left, adaptive=True,
+                            slope_smoothing=padding.slope_smoothing), (top, left)
     if method == "zero":
         out = np.pad(z, widths, mode="constant")
     elif method == "edge":

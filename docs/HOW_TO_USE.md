@@ -432,8 +432,9 @@ transform and the extension is removed afterwards.
 
 | Setting | Choices and meaning |
 | --- | --- |
-| Edge padding | *Smooth cubic edge merge, 50% padding, overshoot controlled (recommended)*; *Potensoft size (next power of two) with cubic edge merge*; *Mirror + cosine taper to zero*; *Mirror (even reflection)*; *Repeat edge values*; *Zeros (after mean removal)*; *No padding* |
-| Padding fraction per side | 0 to 2 times the grid size on each side (default 0.5) |
+| Edge padding | *Smooth cubic edge merge, overshoot controlled (recommended)*; *Potensoft size (next power of two) with cubic edge merge*; *Mirror + cosine taper to zero*; *Mirror (even reflection)*; *Repeat edge values*; *Zeros (after mean removal)*; *No padding* |
+| Padding fraction per side | 0 to 2 times the grid size on each side (default 0.5; 0.25 for the reduction to the pole and to the equator, component conversions and pseudo gravity, see `EDGE_EFFECTS.md`, section E) |
+| Smooth the edge slopes | smooths the slopes that the cubic padding continues along the edge (standard deviation in cells; default 0, and 4 for the tools just named, which noise at the edges would streak) |
 | Blank filling | how blank nodes of an irregular survey are filled before the FFT: *Smooth polyharmonic surface, continuous curvature (recommended)* or *Nearest valid value* |
 | Blank result near data edges | blanks the result within this many cells of the grid border and of blank areas (0 = keep everything). About 2 to 3 cells for first derivatives, more for second derivatives. |
 
@@ -1632,7 +1633,7 @@ Local-statistics Wiener noise filter (scipy.signal.wiener).  New in PotensoftPy.
 
 **Menu:** Gravity & Magnetic Tools › RTP  ·  **Potensoft 1.0 file:** `RTP.m, reduction_pole.m`
 
-H = 1 / (Theta_m Theta_f).  Leave the magnetisation direction blank for induced magnetisation.
+H = 1 / (Theta_m Theta_f).  Leave the magnetisation direction blank for induced magnetisation.  Unstable near the magnetic equator: the tool warns for induced sources below an inclination of 18 degrees and refuses below 1.8 degrees; use the reduction to the equator there.
 
 | Parameter | Type | Range or choices | Default | Notes |
 | --- | --- | --- | --- | --- |
@@ -1640,7 +1641,7 @@ H = 1 / (Theta_m Theta_f).  Leave the magnetisation direction blank for induced 
 | Geomagnetic declination (deg) | angle (degrees) | -360 to 360 | 5 |  |
 | Magnetisation inclination (blank = induced) | angle (degrees) | -90 to 90 | blank | May be left blank. |
 | Magnetisation declination (blank = induced) | angle (degrees) | -360 to 360 | blank | May be left blank. |
-| Remove first-order trend | tick box | on or off | on | Potensoft removed a linear trend before this transformation. |
+| Remove first-order trend | tick box | on or off | on | Potensoft removed a linear trend before this transformation.  The plane is not added back: untick this for a grid whose regional field was already removed. |
 
 Works in the wavenumber domain: the edge treatment settings of section 4.4 apply. The preview can show the filter response and the radially averaged power spectrum of the input.
 
@@ -1648,7 +1649,7 @@ Works in the wavenumber domain: the edge treatment settings of section 4.4 apply
 
 **Menu:** Gravity & Magnetic Tools › RTE  ·  **Potensoft 1.0 file:** `RTE.m, reduction_equator.m`
 
-H = Theta_f0 Theta_m0 / (Theta_f Theta_m).
+H = Theta_f0 Theta_m0 / (Theta_f Theta_m).  Stable at every inclination.
 
 | Parameter | Type | Range or choices | Default | Notes |
 | --- | --- | --- | --- | --- |
@@ -1674,7 +1675,7 @@ Poisson relation: g = (G rho / J) * vertical integral of RTP(T).  1 emu/cm3 = 10
 | Magnetisation intensity (emu/cm3 = gauss) | number | from 1e-09 | 0.002 |  |
 | Magnetisation inclination (blank = induced) | angle (degrees) | -90 to 90 | blank | May be left blank. |
 | Magnetisation declination (blank = induced) | angle (degrees) | -360 to 360 | blank | May be left blank. |
-| Remove first-order trend | tick box | on or off | on | Potensoft removed a linear trend before this transformation. |
+| Remove first-order trend | tick box | on or off | on | Potensoft removed a linear trend before this transformation.  The plane is not added back: untick this for a grid whose regional field was already removed. |
 
 Works in the wavenumber domain: the edge treatment settings of section 4.4 apply.
 
@@ -1692,7 +1693,7 @@ Inverse of pseudo-gravity: T = (J / G rho) * Theta_m Theta_f * dg/dz.
 | Magnetisation intensity (emu/cm3 = gauss) | number | from 1e-09 | 0.002 |  |
 | Magnetisation inclination (blank = induced) | angle (degrees) | -90 to 90 | blank | May be left blank. |
 | Magnetisation declination (blank = induced) | angle (degrees) | -360 to 360 | blank | May be left blank. |
-| Remove first-order trend | tick box | on or off | on | Potensoft removed a linear trend before this transformation. |
+| Remove first-order trend | tick box | on or off | on | Potensoft removed a linear trend before this transformation.  The plane is not added back: untick this for a grid whose regional field was already removed. |
 
 Works in the wavenumber domain: the edge treatment settings of section 4.4 apply.
 
@@ -1720,7 +1721,7 @@ Response of a horizontal layer between two depths, (exp(-k z1) - exp(-k z2)) / k
 | Depth to the top of the layer | length (grid units) | from 0 | set from the grid |  |
 | Depth to the bottom of the layer | length (grid units) | from 0 | set from the grid |  |
 | Normalise to unit gain at k = 0 | tick box | on or off | on |  |
-| Remove first-order trend | tick box | on or off | on | Potensoft removed a linear trend before this transformation. |
+| Remove first-order trend | tick box | on or off | on | Potensoft removed a linear trend before this transformation.  The plane is not added back: untick this for a grid whose regional field was already removed. |
 
 Works in the wavenumber domain: the edge treatment settings of section 4.4 apply. The preview can show the filter response and the radially averaged power spectrum of the input.
 
@@ -1749,7 +1750,7 @@ Conversions from X or Y are approximate: the spectral line perpendicular to that
 | Conversion to | choice | X (north); Y (east); Z (vertical, down); T (total field) | Z (vertical, down) |  |
 | Geomagnetic inclination (deg) | angle (degrees) | -90 to 90 | 55 |  |
 | Geomagnetic declination (deg) | angle (degrees) | -360 to 360 | 5 |  |
-| Remove first-order trend | tick box | on or off | on | Potensoft removed a linear trend before this transformation. |
+| Remove first-order trend | tick box | on or off | on | Potensoft removed a linear trend before this transformation.  The plane is not added back: untick this for a grid whose regional field was already removed. |
 
 Works in the wavenumber domain: the edge treatment settings of section 4.4 apply.
 
@@ -2495,6 +2496,7 @@ The east and north components are along the map axes, whatever the mesh angle.
 | Number of layers (Div number), First layer thickness | *First layer: half the cell size* sets it automatically |
 | Base below the surface | depth of the mesh base |
 | Use topography, Topography coefficient | 0: layers parallel to the relief; 1: flat base |
+| Keep every sensor at its surveyed height | lowers the top of a column to the lowest station standing on it; without it a station below the surface at the centre of its cell is lifted to the top of the cell |
 | Keep the current model | resamples the model onto the new mesh |
 
 **Preview** prints the mesh and the memory of the sensitivity matrix (stations x cells x 8 bytes; the

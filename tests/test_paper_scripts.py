@@ -42,3 +42,25 @@ def test_eskisehir_data_give_the_numbers_of_the_field_example():
     assert p2.model("L2").mesh.n == 1586 and p2.inversion["grav"].norm == "L2"
     p3 = Project3D.load(os.path.join(d, "Eskisehir_L1-L5_3D.p3d"))
     assert p3.model.mesh.n == 12636 and len(p3.survey) == 457
+
+
+def test_program_reduces_the_survey_from_its_raw_readings(capsys):
+    """Readings to complete Bouguer anomaly in the program itself, against the workbook; and every sensor of the 3D
+    project at its surveyed height."""
+    pd = pytest.importorskip("pandas")
+    pytest.importorskip("openpyxl")
+    import numpy as np
+    from potensoft.model3d.model import station_coords
+    from potensoft.model3d.project import Project3D
+    d = os.path.join(ROOT, "paper", "data", "eskisehir")
+    xl = os.path.join(d, "Eskisehir_gravity_reduced.xlsx")
+    mod = _load("reproduce_figures")
+    mod.reduce_from_readings(pd.read_excel(xl, "Anomalies"), pd.read_excel(xl, "Readings"))
+    lines = {what: value for _, what, value in mod.NUMBERS}
+    adjusted = [v for k, v in lines.items() if k.startswith("readings adjusted")][0]
+    assert "505 unknowns, a posteriori sigma 12.0 uGal" in adjusted and "26.7 microGal" in adjusted
+    against = [v for k, v in lines.items() if k.startswith("the program against the workbook")][0]
+    assert against.startswith("0.03 and 7.3")
+    p3 = Project3D.load(os.path.join(d, "Eskisehir_L1-L5_3D.p3d"))
+    up = -station_coords(p3.survey, "grav", p3.model.mesh)[2] - p3.survey.sensor_elevation("grav")
+    assert np.abs(up).max() < 2e-3

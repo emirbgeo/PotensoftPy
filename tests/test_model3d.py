@@ -21,6 +21,44 @@ def box(*v):
     return [A([x]) for x in v]
 
 
+def _slope_survey():
+    """Stations on a slope of 100 m/km with 500 m cells: half of them lie below the surface at the cell centre."""
+    sv = synthetic_survey(0, 6000, 0, 6000, 25, 25)
+    sv.z = 900 + 0.1 * sv.x + 20 * np.sin(sv.y / 400.0)
+    return sv
+
+
+def test_every_sensor_keeps_its_height_above_the_mesh():
+    from potensoft.model3d.model import station_coords
+    sv = _slope_survey()
+    kw = dict(cell_x=500.0, cell_y=500.0, angle=0.0)
+    lift = {}
+    for on in (True, False):
+        mesh = build_mesh3d(sv, MeshSettings3D(tops_below_stations=on, **kw))
+        lift[on] = -station_coords(sv, "grav", mesh)[2] - sv.sensor_elevation("grav")
+    assert np.abs(lift[True]).max() < 2e-3
+    assert lift[False].max() > 10                    # interpolated tops alone lift the sensors downhill
+    assert (np.diff(mesh.znode, axis=0) > 0).all()
+
+
+def test_constant_shift_sets_the_level_of_a_model_but_not_its_contrasts():
+    """Data without a known datum: fixing the shift 6 mGal apart moves every density, not their differences."""
+    sv = synthetic_survey(0, 6000, 0, 6000, 13, 13)
+    sv.grav = prism_gz(sv.x, sv.y, -sv.z, *box(2000., 4000., 2000., 4000., 500., 1500.), 0.3)[:, 0]
+    mesh = build_mesh3d(sv, MeshSettings3D(n_layers=8))
+    top, contrast = [], []
+    for dc in (-3.0, 3.0):
+        sv.obs.dc_grav = dc
+        st = InversionSettings(kind="grav", uncertainty=0.1, dc="fixed", depth_beta=2.0, lower=-1, upper=1)
+        r = invert(sv, Model3D.new(mesh), st)
+        assert abs(r.stats["chi"] - 1) < 0.01
+        layer = r.model.reshape(mesh.nl, -1)[2][mesh.core_mask().ravel()]
+        top.append(layer.max())
+        contrast.append(layer.max() - np.median(layer))
+    assert top[0] - top[1] > 0.03
+    assert abs(contrast[0] - contrast[1]) < 0.15 * contrast[0]
+
+
 # ============================================================================ kernels
 def test_prism_gz_and_total_field_match_core_prism():
     rng = np.random.default_rng(1)

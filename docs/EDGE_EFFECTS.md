@@ -1,7 +1,7 @@
 # Edge effects in derivatives and other FFT products
 
 Numbers in this note come from `benchmarks/edge_effects.py`
-and can be reproduced with `python benchmarks/edge_effects.py` (about two seconds).
+and can be reproduced with `python benchmarks/edge_effects.py` (about twenty seconds).
 
 ## Why there is an edge effect at all
 
@@ -109,6 +109,67 @@ buffer lacks exactly the short wavelengths a derivative needs at the seam. Merge
 other surveys only if they resolve the same wavelengths and share the same
 reductions (datum, density, terrain correction).
 
+### E. Operators that divide by a field direction
+
+The reduction to the pole, the reduction to the equator, the conversions between field components and
+pseudo gravity divide by the direction factor Θ = sin I + i cos I cos(φ − D), φ being the azimuth of the wavenumber.
+Its magnitude is smallest, |sin I|, perpendicular to the declination, so these operators amplify a narrow fan
+of wavenumbers there. Whatever the padding puts into that fan comes back as streaks along the declination. Two
+properties of the default padding do that: a wide bridge between the edges, and slopes taken from two noisy
+nodes, which differ from row to row.
+
+Truth here: 24 random surveys of 5 to 12 magnetised spheres of both signs, 0.5 to 3 km deep, on a
+100 x 100 grid of 100 m, either all well inside the grid or partly on and beyond its edges, with and without
+2 % noise. Numbers are the median RMS error in percent, means removed.
+
+| operator | sources | 50 %, plain slopes | 25 %, plain slopes | 15 %, smoothed slopes | 25 %, smoothed slopes | 50 %, smoothed slopes |
+|---|---|---:|---:|---:|---:|---:|
+| RTP | inside | 2.8 | 1.3 | 1.9 | 1.3 | 2.7 |
+| RTE | inside | 3.1 | 2.1 | 3.9 | 2.1 | 3.4 |
+| T to Z | inside | 1.2 | 0.7 | 1.1 | 0.8 | 1.3 |
+| Pseudo gravity | inside | 6.3 | 3.8 | 6.6 | 4.0 | 7.3 |
+| RTP | inside, 2 % noise | 15.4 | 8.8 | 2.9 | 2.7 | 4.9 |
+| RTE | inside, 2 % noise | 17.4 | 9.7 | 4.4 | 2.9 | 5.1 |
+| T to Z | inside, 2 % noise | 7.5 | 4.6 | 2.3 | 2.2 | 2.9 |
+| Pseudo gravity | inside, 2 % noise | 58.5 | 20.7 | 7.0 | 5.7 | 16.2 |
+| RTP | crossing the edges | 25.4 | 17.4 | 21.3 | 19.2 | 24.7 |
+| RTE | crossing the edges | 26.4 | 21.8 | 20.7 | 21.8 | 26.0 |
+| T to Z | crossing the edges | 11.5 | 8.9 | 10.2 | 9.4 | 11.5 |
+| Pseudo gravity | crossing the edges | 62.5 | 40.5 | 39.1 | 43.3 | 61.7 |
+| RTP | crossing the edges, 2 % noise | 31.7 | 21.4 | 21.3 | 19.3 | 26.2 |
+| RTE | crossing the edges, 2 % noise | 31.3 | 24.9 | 20.8 | 22.0 | 28.2 |
+| T to Z | crossing the edges, 2 % noise | 14.9 | 11.1 | 10.4 | 9.6 | 12.3 |
+| Pseudo gravity | crossing the edges, 2 % noise | 76.4 | 56.6 | 39.6 | 43.0 | 70.4 |
+
+These operators therefore start with a margin of 25 % and slopes smoothed along the edge with a standard deviation
+of 4 cells (`fft.DIRECTION_PADDING`). Up to version 2.8.1 they used the 50 % margin of the derivatives, which on
+noisy grids was worse than Potensoft 1.0. Against the port of the original:
+
+| sources | program | I = 20° | I = 30° | I = 45° | I = 56° | I = 70° |
+|---|---|---:|---:|---:|---:|---:|
+| inside | Potensoft 1.0 | 47.6 | 28.9 | 15.3 | 9.5 | 4.8 |
+| inside | PotensoftPy | 5.5 | 3.2 | 1.8 | 1.3 | 0.7 |
+| inside, 2 % noise | Potensoft 1.0 | 48.1 | 29.2 | 15.5 | 9.8 | 5.3 |
+| inside, 2 % noise | PotensoftPy | 10.6 | 5.7 | 3.3 | 2.7 | 2.2 |
+| crossing the edges | Potensoft 1.0 | 92.4 | 61.3 | 33.0 | 21.6 | 10.3 |
+| crossing the edges | PotensoftPy | 99.6 | 52.4 | 29.8 | 19.2 | 8.9 |
+| crossing the edges, 2 % noise | Potensoft 1.0 | 92.1 | 61.7 | 33.2 | 21.7 | 10.5 |
+| crossing the edges, 2 % noise | PotensoftPy | 102.8 | 53.9 | 29.8 | 19.3 | 9.2 |
+
+Read the last four rows with care. When anomalies are cut by the edges, what was not measured limits the result, and no
+padding and no wavenumber axis changes that much; below 30° such a map is not usable with any of them.
+
+Plane removal. Potensoft removed a plane from the grid before these operators, and the dialogs do so by default. The
+plane is not transformed or added back. That is right for a regional trend from other sources, and wrong for a grid
+that has none:
+
+| regional plane, peak to peak in standard deviations of the anomaly | 0 | 0.5 | 1 | 2 | 5 |
+|---|---:|---:|---:|---:|---:|
+| plane removal off | 1.3 | 9.1 | 17.9 | 35.1 | 86.7 |
+| plane removal on | 17.9 | 17.9 | 17.9 | 17.9 | 17.9 |
+
+Untick *Remove first-order trend* when the regional field was already removed.
+
 ### How far the edge effect reaches
 
 Ratio of the error at a given distance from the boundary (cells) to the interior
@@ -145,7 +206,8 @@ merge at the rectangular border:
 
 ## Recommendations
 
-1. Keep the default edge treatment (cubic merge, polyharmonic blank filling).
+1. Keep the default edge treatment (cubic merge, polyharmonic blank filling). It differs between tools: a 50 % margin
+   for derivatives, continuation and filters, 25 % with smoothed slopes for the operators of section E.
 2. Blank the data instead of letting a gridding program extrapolate it: grid
    nodes far from stations are not data, and derivatives show it. Grid Data has
    "Blank nodes outside the data hull"; Grid, Blank Edge Band removes a margin.

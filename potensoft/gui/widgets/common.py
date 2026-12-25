@@ -6,6 +6,7 @@ import os
 from typing import Dict, List, Optional
 
 import numpy as np
+import shiboken6
 from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, QTimer, Signal
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout, QFrame, QGridLayout,
                                QHBoxLayout, QLabel, QLineEdit, QPushButton, QSpinBox, QToolButton, QVBoxLayout, QWidget)
@@ -38,11 +39,33 @@ class _Job(QRunnable):
 _JOBS = []
 
 
+def _owner(callback):
+    """The window a callback belongs to: the object of a bound method, or ``self`` in a nested function."""
+    o = getattr(callback, "__self__", None)
+    if o is None and getattr(callback, "__closure__", None):
+        cell = dict(zip(callback.__code__.co_freevars, callback.__closure__)).get("self")
+        try:
+            o = cell.cell_contents if cell is not None else None
+        except ValueError:              # the cell is empty
+            o = None
+    return o if isinstance(o, QObject) else None
+
+
+def _while_alive(callback):
+    """``callback``, skipped when its window was closed and deleted before the job ended."""
+    owner = _owner(callback)
+
+    def call(value):
+        if owner is None or shiboken6.isValid(owner):
+            callback(value)
+    return call
+
+
 def run_async(fn, on_done, on_error):
-    """Run ``fn`` in the global thread pool; callbacks run in the GUI thread."""
+    """Run ``fn`` in the global thread pool; callbacks run in the GUI thread, unless their window is gone."""
     job = _Job(fn)
-    job.signals.done.connect(on_done)
-    job.signals.failed.connect(on_error)
+    job.signals.done.connect(_while_alive(on_done))
+    job.signals.failed.connect(_while_alive(on_error))
     _JOBS.append(job)
     job.signals.done.connect(lambda *_: _JOBS.remove(job) if job in _JOBS else None)
     job.signals.failed.connect(lambda *_: _JOBS.remove(job) if job in _JOBS else None)

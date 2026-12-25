@@ -44,6 +44,8 @@ class MeshSettings3D:
     n_layers: int = 12                  # number of layers
     base_depth: Optional[float] = None  # None = a quarter of the larger survey dimension
     use_topography: bool = True
+    tops_below_stations: bool = True    # lower a column's top to the lowest station standing on it, so that every
+                                        # sensor keeps its surveyed height instead of being lifted to the column top
     topo_coefficient: float = 1.0
     infinite_borders: bool = False
     edge_extension: float = 100e3
@@ -422,7 +424,24 @@ def build_mesh3d(survey, settings: Optional[MeshSettings3D] = None) -> Mesh3D:
                   np.zeros((ynode.size - 1, xnode.size - 1)), angle, cx, cy, s)
     E, N = mesh.plan_centers
     surf = surface_at(survey, E, N)
+    if s.use_topography and s.tops_below_stations:
+        surf = lower_to_stations(mesh, surf, survey)
     return hang_layers(mesh, surf)
+
+
+def lower_to_stations(mesh: Mesh3D, surface, survey):
+    """``surface`` (ny, nx) with each column no higher than the lowest station standing on it.
+
+    The surface under a column is interpolated at its centre, so on a slope the stations downhill of the
+    centre lie below the column top.  A sensor inside a cell would feel the mass above it with the wrong
+    sign, and the forward model lifts it to the top (:func:`potensoft.model3d.model.station_coords`);
+    lowering the top keeps the sensor where it was surveyed."""
+    surf = np.array(surface, float)
+    iy, ix = mesh.column_of(survey.x, survey.y)
+    z = np.asarray(survey.z, float)
+    ok = (iy >= 0) & np.isfinite(z)
+    np.minimum.at(surf, (iy[ok], ix[ok]), z[ok])
+    return surf
 
 
 def hang_layers(mesh: Mesh3D, surface) -> Mesh3D:

@@ -2,7 +2,7 @@
 
     python packaging/make_doc_images.py            (any platform; runs without a screen)
 
-Writes docs/images/01_welcome.png, 02_main_image.png, 04_butterworth.png, 22_import_table.png,
+Writes docs/images/01_welcome.png, 02_main_image.png, 04_butterworth.png, 17_edge_treatment.png, 22_import_table.png,
 23_mesh2d.png, 24_fem.png, 25_nfg.png and 26_geoid_stress.png from synthetic data. The data shown are made up for the
 pictures.
 
@@ -95,6 +95,23 @@ def run():
 
     dlg = win.run_op("ff_butter_lp")
     _grab(dlg, "04_butterworth.png", (1400, 860), ready=lambda: len(dlg.canvas.figure.axes) >= 3)
+    dlg.close()
+
+    # edge treatment of a derivative on a grid with a blank corner and a hole (section 4.4)
+    from potensoft.core.synthetic import demo_gravity_grid
+    from potensoft.gui.widgets.common import Collapsible
+    from potensoft.io.grids import write_grid
+    g = demo_gravity_grid(101, 100.0)
+    iy, ix = np.mgrid[0:101, 0:101]
+    z = np.where((ix + iy > 150) | ((ix - 25) ** 2 + (iy - 70) ** 2 < 30), np.nan, g.z)
+    holed = os.path.join(folder, "holed.grd")
+    write_grid(holed, g.copy(z=z))
+    dlg = win.run_op("der_dz", grid_path=holed)
+    dlg.trim_cells.setValue(2)
+    for box in dlg.findChildren(Collapsible):
+        box.btn.setChecked(True)
+    _pump(3)
+    _grab(dlg, "17_edge_treatment.png", (1300, 860), ready=lambda: len(dlg.canvas.figure.axes) >= 3)
     dlg.close()
 
     from potensoft.gui.model2d import dialogs as DG

@@ -10,6 +10,9 @@ boundary, divided by the RMS of the true derivative more than 20 cells inside.
 The best fitting plane of the error is removed first, because the planar part
 of a vertical derivative cannot be recovered from a finite window by any method.
 
+Section E uses another truth, random sets of magnetised spheres, for the operators that divide by the
+direction factor of the field (reduction to the pole and equator, component conversions, pseudo gravity).
+
 Run:  python benchmarks/edge_effects.py
 """
 from __future__ import annotations
@@ -23,7 +26,10 @@ from scipy import ndimage
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from potensoft.core.fft import PAD_METHODS, Padding          # noqa: E402
+from potensoft.core import legacy as LG                      # noqa: E402
+from potensoft.core import synthetic as SY                   # noqa: E402
+from potensoft.core import transforms as TR                  # noqa: E402
+from potensoft.core.fft import DEFAULT_PADDING, DIRECTION_PADDING, PAD_METHODS, Padding          # noqa: E402
 from potensoft.core.grid import Grid                         # noqa: E402
 from potensoft.core.gridops import data_boundary_distance    # noqa: E402
 from potensoft.core.prism import Prism, prism_fields         # noqa: E402
@@ -80,6 +86,95 @@ def line(name, s):
 def header():
     return (f"| {'method':50s} | " + " | ".join(f"{b:>6s}" for b in BANDS + ("max",)) + " |\n"
             "|" + "-" * 52 + "|" + "|".join(["-------:"] * 5) + "|")
+
+
+# ------------------------------------------------------------------------------------------------ section E
+SURVEY_KINDS = (("inside", 0.6, 0.0), ("inside, 2 % noise", 0.6, 0.02), ("crossing the edges", 1.4, 0.0),
+                ("crossing the edges, 2 % noise", 1.4, 0.02))
+
+
+def random_magnetic_surveys(reach, count=24, seed=7, half=5000.0):
+    """``count`` sets of 5 to 12 spheres, 0.5 to 3 km deep, of both signs, with centres within ``reach`` times the
+    half width of the grid, each with a declination between -90 and 90 degrees."""
+    r = np.random.default_rng(seed)
+    out = []
+    for _ in range(count):
+        src = []
+        for _ in range(r.integers(5, 13)):
+            e, n = r.uniform(-reach * half, reach * half, 2)
+            z = np.exp(r.uniform(np.log(500), np.log(3000)))
+            src.append((e, n, z, 0.3 * z * r.uniform(0.6, 1), r.choice([-1, 1]) * r.uniform(0.3, 1)))
+        out.append((src, r.uniform(-90, 90)))
+    return out
+
+
+def direction_operator_errors(inc, reach, noise, plane=0.0, detrend=False, paddings=(DIRECTION_PADDING,),
+                              operators=("RTP",), original=False):
+    """Median RMS error (%) over the random surveys on a 100 x 100 grid of 100 m, both means removed: one row per
+    operator, one column per padding.  ``noise`` is in standard deviations of the anomaly, ``plane`` the peak to
+    peak height of an added regional plane in the same unit; ``original`` adds a first column with the port of
+    Potensoft's own reduction to the pole."""
+    x = (np.arange(100) - 49.5) * 100.0
+    E, N = np.meshgrid(x, x)
+
+    def field(src, i, d):
+        return sum(SY.sphere_tmi(E, N, a, b, z, r, m, i, d) for a, b, z, r, m in src)
+
+    def rel(a, b):
+        a, b = a - a.mean(), b - b.mean()
+        return 100 * np.sqrt(np.mean((a - b) ** 2) / np.mean(b ** 2))
+    rows = {op: [] for op in operators}
+    for k, (src, dec) in enumerate(random_magnetic_surveys(reach)):
+        rng = np.random.default_rng(k)
+        tmi = field(src, inc, dec)
+        az = rng.uniform(0, 2 * np.pi)
+        tilt = np.cos(az) * E + np.sin(az) * N
+        z = tmi + rng.normal(0, 1, tmi.shape) * noise * tmi.std() + tilt / np.ptp(tilt) * plane * tmi.std()
+        g = Grid(z, x[0], x[-1], x[0], x[-1])
+        for op in operators:
+            if op == "RTP":
+                truth, run = field(src, 90, 0), lambda p: TR.reduction_to_pole(g, inc, dec, detrend=detrend, padding=p)
+            elif op == "RTE":
+                truth, run = field(src, 0, dec), lambda p: TR.reduction_to_equator(g, inc, dec, detrend=detrend, padding=p)
+            elif op == "T to Z":        # total field anomaly of the same spheres and their vertical field
+                truth = sum(SY.dipole_field(E, N, a, b, h, 4 / 3 * np.pi * r ** 3 * m, inc, dec)[2]
+                            for a, b, h, r, m in src)
+                run = lambda p: TR.component_transform(g, "T", "Z", inc, dec, detrend=detrend, padding=p)
+            elif op == "Pseudo gravity":
+                truth = sum(SY.sphere_gravity(E, N, a, b, h, r, m * 0.3) for a, b, h, r, m in src)
+                run = lambda p: TR.pseudo_gravity(g, inc, dec, 0.3, 0.001, detrend=detrend, padding=p)
+            row = [rel(LG.rtp(z, inc, dec, 100.0, 100.0, "potensoft"), truth)] if original else []
+            rows[op].append(row + [rel(run(p).z, truth) for p in paddings])
+    return {op: np.median(v, axis=0) for op, v in rows.items()}
+
+
+def section_e():
+    print("\nE. Operators that divide by a direction factor: median error (%) over 24 random surveys, I = 56 deg\n")
+    opts = [("50 %, plain slopes", DEFAULT_PADDING)] + [
+        (f"{100 * f:.0f} %, {'smoothed' if s else 'plain'} slopes", Padding(fraction=f, slope_smoothing=s))
+        for f, s in ((0.25, 0.0), (0.15, 4.0), (0.25, 4.0), (0.5, 4.0))]
+    print("| operator | sources | " + " | ".join(o[0] for o in opts) + " |")
+    print("|---|---|" + "---:|" * len(opts))
+    for name, reach, noise in SURVEY_KINDS:
+        res = direction_operator_errors(56, reach, noise, paddings=[o[1] for o in opts],
+                                        operators=("RTP", "RTE", "T to Z", "Pseudo gravity"))
+        for op, v in res.items():
+            print(f"| {op} | {name} | " + " | ".join(f"{q:.1f}" for q in v) + " |")
+    print("\nReduction to the pole with the default margin against the port of Potensoft 1.0\n")
+    print("| sources | program | " + " | ".join(f"I = {i}°" for i in (20, 30, 45, 56, 70)) + " |")
+    print("|---|---|" + "---:|" * 5)
+    for name, reach, noise in SURVEY_KINDS:
+        t = np.array([direction_operator_errors(i, reach, noise, original=True)["RTP"] for i in (20, 30, 45, 56, 70)])
+        for j, prog in enumerate(("Potensoft 1.0", "PotensoftPy")):
+            print(f"| {name} | {prog} | " + " | ".join(f"{q:.1f}" for q in t[:, j]) + " |")
+    print("\nPlane removal (sources inside, I = 56 deg)\n")
+    planes = (0.0, 0.5, 1.0, 2.0, 5.0)
+    print("| regional plane, peak to peak in standard deviations of the anomaly | " +
+          " | ".join(f"{p:g}" for p in planes) + " |")
+    print("|---|" + "---:|" * len(planes))
+    for on in (False, True):
+        v = [direction_operator_errors(56, 0.6, 0.0, plane=p, detrend=on)["RTP"][0] for p in planes]
+        print(f"| plane removal {'on' if on else 'off'} | " + " | ".join(f"{q:.1f}" for q in v) + " |")
 
 
 def main():
@@ -160,6 +255,7 @@ def main():
             rel = inner / truth[m & (dist > 20)].std()
             print(f"dz order {order}, noise {sigma}: interior error {100 * rel:.1f} % of signal; by cell 0..7: "
                   + " ".join(f"{r:.1f}" for r in ratio))
+    section_e()
     print(f"\n({time.time() - t0:.1f} s)")
 
 

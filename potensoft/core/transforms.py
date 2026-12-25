@@ -12,11 +12,12 @@ transformation_*_to_*.m, TMI_Trans.m, gravity_earth_filter.m, grav_earth.m.
 """
 from __future__ import annotations
 
+import warnings
 from typing import Optional
 
 import numpy as np
 
-from .fft import DEFAULT_PADDING, Padding, apply_filter
+from .fft import DEFAULT_PADDING, DIRECTION_PADDING, Padding, apply_filter
 from .grid import Grid
 from .trend import remove_trend
 
@@ -38,6 +39,47 @@ def direction_theta(inc_deg: float, dec_deg: float):
         with np.errstate(divide="ignore", invalid="ignore"):
             return cz + 1j * (cn * KY + ce * KX) / K
     return theta
+
+
+# The direction factor has its smallest magnitude, |sin I|, for wavenumbers perpendicular to the declination, so an
+# operator that divides by it amplifies those wavenumbers by up to 1 / |sin I|, and the reduction to the pole, which
+# divides by the factors of the field and of the magnetisation, by up to 1 / |sin I_f sin I_m|: 4 at 30 degrees, 15 at
+# 15 degrees, 132 at 5 degrees, without limit at the equator, where the field at the pole cannot be recovered.
+GAIN_WARN = 10.0        # reduction to the pole of induced sources: |I| below 18.4 degrees
+GAIN_REFUSE = 1000.0    # the same: |I| below 1.8 degrees
+
+
+class LowInclinationWarning(UserWarning):
+    """An operator that divides by the direction factor amplifies some wavenumbers strongly."""
+
+
+def direction_gain(*inclinations: float) -> float:
+    """Largest gain of an operator that divides by the direction factors of these inclinations (degrees)."""
+    d = 1.0
+    for inc in inclinations:
+        d *= abs(np.sin(np.radians(inc)))
+    return float("inf") if d < 1e-300 else float(1.0 / d)
+
+
+def low_inclination_message(what: str, *inclinations: float) -> str:
+    """The warning for these inclinations; '' where the gain is moderate."""
+    g = direction_gain(*inclinations)
+    if g <= GAIN_WARN:
+        return ""
+    return (f"{what} at this low inclination multiplies wavenumbers perpendicular to the declination by up to {g:.0f}: "
+            "noise and edge effects appear as streaks along the declination. Low pass filter the grid first, or use "
+            "the reduction to the equator, which is stable here.")
+
+
+def _check_direction_gain(what: str, *inclinations: float) -> None:
+    g = direction_gain(*inclinations)
+    if g > GAIN_REFUSE:
+        size = "without limit" if g > 1e9 else f"by up to {g:.0f}"
+        raise ValueError(f"{what} is not possible this close to the magnetic equator: it would amplify wavenumbers "
+                         f"perpendicular to the declination {size}. Use the reduction to the equator instead.")
+    msg = low_inclination_message(what, *inclinations)
+    if msg:
+        warnings.warn(msg, LowInclinationWarning, stacklevel=3)
 
 
 def _maybe_detrend(grid: Grid, detrend: bool) -> np.ndarray:
@@ -151,13 +193,19 @@ def horizontal_gradient(grid: Grid, detrend: bool = False, method: str = "fd",
 # ============================================================================ magnetic reductions
 def reduction_to_pole(grid: Grid, inc: float, dec: float,
                       mag_inc: Optional[float] = None, mag_dec: Optional[float] = None,
-                      detrend: bool = True, padding: Padding = DEFAULT_PADDING) -> Grid:
+                      detrend: bool = True, padding: Padding = DIRECTION_PADDING) -> Grid:
     """Reduce total-field anomaly to the pole: H = 1 / (Theta_m Theta_f).
 
     ``mag_inc``/``mag_dec`` default to the field direction (induced magnetisation,
     as in Potensoft).  Potensoft removed a first-order trend first; ``detrend``
-    keeps that behaviour by default.
+    keeps that behaviour by default.  The mean of the result is undefined and set
+    to zero.
+
+    Near the magnetic equator the operator is unstable: it warns
+    (:class:`LowInclinationWarning`) when its largest gain exceeds ``GAIN_WARN``
+    and raises ValueError when it exceeds ``GAIN_REFUSE``.
     """
+    _check_direction_gain("Reduction to the pole", inc, inc if mag_inc is None else mag_inc)
     tf = direction_theta(inc, dec)
     tm = direction_theta(inc if mag_inc is None else mag_inc, dec if mag_dec is None else mag_dec)
     z = _maybe_detrend(grid, detrend)
@@ -168,34 +216,45 @@ def reduction_to_pole(grid: Grid, inc: float, dec: float,
 
 def reduction_to_equator(grid: Grid, inc: float, dec: float,
                          mag_inc: Optional[float] = None, mag_dec: Optional[float] = None,
-                         detrend: bool = False, padding: Padding = DEFAULT_PADDING) -> Grid:
+                         detrend: bool = False, padding: Padding = DIRECTION_PADDING) -> Grid:
     """Reduce to the magnetic equator (inclination 0, same declinations).
 
-    H = Theta_f0 Theta_m0 / (Theta_f Theta_m).  At inc = 0 this is the identity
-    (the MATLAB RTE.m lacked the minus sign of (i)^2 and returned -data there).
+    H = Theta_f0 Theta_m0 / (Theta_f Theta_m), never larger than one, so it is
+    stable at every inclination.  A direction that is already horizontal has the
+    factor 1; dividing its two factors would give 0/0 along the line of
+    wavenumbers perpendicular to the declination.  When both directions are
+    horizontal the grid comes back unchanged, mean included; otherwise the mean of
+    the result is undefined and set to zero.  (The MATLAB RTE.m lacked the minus
+    sign of (i)^2 and returned -data at the equator.)
     """
+    mi = inc if mag_inc is None else mag_inc
     md = dec if mag_dec is None else mag_dec
-    tf = direction_theta(inc, dec)
-    tm = direction_theta(inc if mag_inc is None else mag_inc, md)
-    tf0 = direction_theta(0.0, dec)
-    tm0 = direction_theta(0.0, md)
+    turned = [(direction_theta(0.0, d), direction_theta(i, d)) for i, d in ((inc, dec), (mi, md))
+              if abs(np.sin(np.radians(i))) > 1e-12]
     z = _maybe_detrend(grid, detrend)
-    resp = lambda KX, KY, K: (tf0(KX, KY, K) * tm0(KX, KY, K)) / (tf(KX, KY, K) * tm(KX, KY, K))
-    out = apply_filter(z, grid.dx, grid.dy, resp, padding, keep_mean=False)
+
+    def resp(KX, KY, K):
+        H = np.ones_like(K, dtype=complex)
+        for t0, t in turned:
+            H = H * t0(KX, KY, K) / t(KX, KY, K)
+        return H
+    out = apply_filter(z, grid.dx, grid.dy, resp, padding, keep_mean=not turned)
     return _out(grid, out, "rte")
 
 
 def pseudo_gravity(grid: Grid, inc: float, dec: float, density: float, magnetization: float,
                    mag_inc: Optional[float] = None, mag_dec: Optional[float] = None,
-                   detrend: bool = True, padding: Padding = DEFAULT_PADDING) -> Grid:
+                   detrend: bool = True, padding: Padding = DIRECTION_PADDING) -> Grid:
     """Pseudo-gravity from a total-field anomaly (Poisson's relation, Baranov 1957).
 
     Units as in Potensoft: grid in nT with lengths in metres, ``density`` in g/cm3,
     ``magnetization`` in emu/cm3 (= "gauss"; 1 emu/cm3 = 1000 A/m).
     Result in mGal:  g = (G rho / J) * vertical_integral(RTP(T)).
+    Unstable near the magnetic equator, as :func:`reduction_to_pole`.
     """
     if density <= 0 or magnetization <= 0:
         raise ValueError("density and magnetization must be positive")
+    _check_direction_gain("Pseudo gravity", inc, inc if mag_inc is None else mag_inc)
     tf = direction_theta(inc, dec)
     tm = direction_theta(inc if mag_inc is None else mag_inc, dec if mag_dec is None else mag_dec)
     z = _maybe_detrend(grid, detrend)
@@ -243,17 +302,20 @@ def _component_factor(comp: str, inc: float, dec: float):
 
 
 def component_transform(grid: Grid, source: str, target: str, inc: float = 90.0, dec: float = 0.0,
-                        detrend: bool = True, padding: Padding = DEFAULT_PADDING) -> Grid:
+                        detrend: bool = True, padding: Padding = DIRECTION_PADDING) -> Grid:
     """Convert between magnetic field components X, Y, Z and the total field anomaly T.
 
     Replaces the twelve ``transformation_*_to_*.m`` routines (which discarded the
     phase of the operator with abs() and lost the sign of the wavenumbers).
     Conversions *from* X or Y are undefined where the respective wavenumber is
-    zero; those spectral lines are set to zero.
+    zero; those spectral lines are set to zero.  Conversions from T divide by the
+    direction factor of the field and are unstable near the magnetic equator.
     """
     source, target = source.upper(), target.upper()
     if source == target:
         return grid.copy(name=grid.name)
+    if source == "T":
+        _check_direction_gain("A conversion from the total field", inc)
     rs = _component_factor(source, inc, dec)
     rt = _component_factor(target, inc, dec)
     z = _maybe_detrend(grid, detrend)

@@ -1,10 +1,16 @@
 # Checks against the original MATLAB code
 
-Every class A defect of Potensoft 1.0 (`docs/BUG_REPORT.md`) was first measured with Python ports of the
-original routines. The scripts in this folder repeat each measurement on the **original MATLAB code**,
-so that no number in the paper rests on the ports alone. They were run in MATLAB R2026b on Windows in
+The scripts in this folder measure every class A defect of Potensoft 1.0 (`docs/BUG_REPORT.md`) on the
+**original MATLAB code**, so that no number in the paper rests on Python ports alone. Checks 01, 02, 03, 04, 06 and
+07 call the original routines. The routines behind 05 and 08 are dialogs that cannot be called from a script: check05
+reads the kernels from the original files and applies them with the function the dialogs use (`imfilter`), and check08
+repeats the three calls to `imnoise` that the original dialog makes. They were run in MATLAB R2026b on Windows in
 December 2026, and their output agreed with the ports to every printed digit. All but check08 were
 also run beforehand in GNU Octave 8.4 (check08 needs `imnoise`, which Octave has only in its image package).
+
+The original source is not part of this repository. `SOURCE_SHA256.txt` lists the checksums of the files these checks
+read, so that anyone who has a copy of Potensoft 1.0 can see whether it is the same version. Inputs are generated inside
+the scripts, and the table below holds the reference outputs.
 
 ## What you need
 

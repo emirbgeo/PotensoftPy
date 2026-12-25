@@ -50,7 +50,10 @@ hung from the relief). Gravity and the magnetic tensor come from the closed form
 (Nagy et al., 2000; Plouff, 1976), evaluated once per column corner and layer boundary and
 differenced, which gives the exact prism values at half the cost. Gravity is in mGal per g/cm³,
 magnetic fields in nT per SI unit of susceptibility (induced magnetisation along the normal field;
-demagnetisation neglected). Sensors are kept just above the mesh top. Coordinates: x and y along the
+demagnetisation neglected). A sensor must not lie inside a cell, or the mass above it would pull it up. The surface of
+a column is interpolated at its centre and then lowered to the lowest station standing on the column, so every sensor
+keeps its surveyed height (*Keep every sensor at its surveyed height* in the mesh constructor). Without that, and in
+projects made before 2.8.2, stations below the top of their cell are lifted to it. Coordinates: x and y along the
 mesh axes, z down and equal to minus the elevation.
 
 The sensitivity matrix is dense: stations × cells × 8 bytes. 2000 stations on 30 000 cells is 480 MB
@@ -102,14 +105,17 @@ absolute deviation of the right-hand side, in percent.
   weighting, the regularisation and the limits; change β and the bodies move up or down while the
   misfit stays the same. The methods paragraph says so. On the Eskişehir lines L1 to L5 (457
   stations, default mesh, limits ±0.5 g/cm³) β = 1, 2 and 3 all fit to 0.50 mGal RMS, while the
-  volume weighted centroid of the contrast moved from 3.9 to 5.0 km below the surface, the share of
-  it above 2 km fell from 27 % to 7 % and the fitted constant shift went from −71.1 to −50.9 mGal.
-  Plan slices at 500 and −500 m a.s.l. of one model correlate at 0.99, 0.96 and 0.90.
+  volume weighted centroid of the contrast moved from 3.8 to 4.8 km below the surface.
+* The level of a model is not data. A constant shift fitted with the model and a uniform density are
+  interchangeable, so only differences of density within a layer mean something. On the Eskişehir lines the
+  shift can be fixed anywhere from −80 to −30 mGal with the same misfit: the largest contrast 1 km below sea
+  level then goes from 0.37 to 0.20 g/cm³, while its height above the median of that slice stays at 0.28.
+  Report contrasts against a background, not against zero.
 * A 3-D model between survey lines is shaped by the smoothing, not by data: on lines several
   kilometres apart (the Eskişehir lines L1 to L5 are about 3 to 5 km apart, with stations about 250 m
   apart along them), structure between the lines is interpolation.
-* The mesh is a set of prisms with flat tops: a cell's top is the surface at its column centre. Steep
-  relief under a coarse mesh is a staircase.
+* The mesh is a set of prisms with flat tops: a cell's top is the surface at its column centre, or its lowest
+  station if that is lower. Steep relief under a coarse mesh is a staircase.
 
 ## Validation (tests/test_model3d.py, tests/test_gui_model3d.py)
 
@@ -124,6 +130,8 @@ absolute deviation of the right-hand side, in percent.
 * The mesh angle of a survey rotated by 25° is found within 1°; frames invert; the difference
   operator annihilates constants.
 * The primal-dual active set solution equals the projected Newton solution.
+* On a slope every sensor keeps its height above the mesh; a shift fixed at two values moves the level of the
+  model and not its contrasts.
 * A buried block is found at its place with the target misfit reached; a positivity constrained
   magnetic inversion keeps every cell within its limits.
 * Layer derivatives and RTP correlate above 0.999 and 0.995 with the true fields of a prism; Euler with

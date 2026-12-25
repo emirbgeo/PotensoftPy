@@ -300,6 +300,87 @@ def test_dialog_edge_treatment_trims_result(win, qtbot, tmp_path):
     dlg.close()
 
 
+def test_preview_spectrum_is_that_of_the_filtered_grid(win, qtbot):
+    """Potensoft drew log(power) times the filter (issue 11)."""
+    from potensoft.core.spectrum import radial_spectrum
+    dlg = win.run_op("ff_gauss_lp")
+    qtbot.waitUntil(lambda: any(a.get_title().startswith("Radially averaged") for a in dlg.canvas.figure.axes),
+                    timeout=20000)
+    ax = [a for a in dlg.canvas.figure.axes if a.get_title().startswith("Radially averaged")][0]
+    drawn = [ln for ln in ax.lines if ln.get_label() == "filtered ln(power)"][0]
+    f, power = radial_spectrum(dlg._last_res.outputs[0][0])
+    np.testing.assert_allclose(drawn.get_xdata(), f)
+    np.testing.assert_allclose(drawn.get_ydata(), np.log(np.maximum(power, 1e-300)))
+    dlg.close()
+
+
+def test_preview_and_saved_grid_use_the_same_kernel(win, qtbot, tmp_path):
+    """Potensoft previewed one high pass kernel and saved the grid filtered with another (issue 16)."""
+    from potensoft.core.filters_spatial import PRESETS, imfilter
+    from potensoft.io.grids import read_grid
+    op_id = [k for k, op in OPERATIONS.items() if "spatial_hp_hp1.m" in op.legacy][0]
+    dlg = win.run_op(op_id)
+    qtbot.waitUntil(lambda: getattr(dlg, "_last_res", None) is not None, timeout=20000)
+    np.testing.assert_allclose(dlg.params()["kernel"], PRESETS["hp_1"].kernel)
+    preview, small = dlg._last_res.outputs[0][0], dlg.pgrid is not dlg.grid
+    dlg.out_dir.setText(str(tmp_path))
+    dlg.out_name.setText("hp1")
+    got = []
+    dlg.resultsReady.connect(got.extend)
+    dlg.apply()
+    qtbot.waitUntil(lambda: bool(got), timeout=20000)
+    saved = read_grid(got[0]).z
+    want = imfilter(dlg.grid.z, np.asarray(PRESETS["hp_1"].kernel, float), dlg.params()["boundary"])
+    np.testing.assert_allclose(saved, want, rtol=1e-5, atol=1e-4 * np.nanmax(np.abs(want)))
+    if not small:
+        np.testing.assert_allclose(saved, preview.z, rtol=1e-5, atol=1e-4 * np.nanmax(np.abs(want)))
+    dlg.close()
+
+
+def test_result_of_a_closed_window_is_dropped(qtbot):
+    """A job that ends after its window was deleted must not call back into it."""
+    import shiboken6
+    from PySide6.QtWidgets import QLabel, QWidget
+    from potensoft.gui.widgets.common import run_async
+
+    class Window(QWidget):
+        def __init__(self):
+            super().__init__()
+            self.label = QLabel("", self)
+            self.calls = []
+
+        def start(self, seconds):
+            def done(value):
+                self.calls.append(value)
+                self.label.setText(value)
+            run_async(lambda: time.sleep(seconds) or "ready", done, done)
+    w = Window()
+    w.start(0.0)
+    qtbot.waitUntil(lambda: w.calls == ["ready"], timeout=5000)
+    w.start(0.2)
+    shiboken6.delete(w)
+    wait(qtbot, 500)
+    assert w.calls == ["ready"]
+
+
+def test_direction_dialogs_start_with_their_padding_and_warn_near_the_equator(win, qtbot):
+    from potensoft.core.fft import DEFAULT_PADDING, DIRECTION_PADDING
+    dlg = win.run_op("gm_rtp")
+    wait(qtbot, 300)
+    assert dlg.padding() == DIRECTION_PADDING
+    dlg.form.set_value("inc", 10.0)
+    dlg.form.changed.emit()
+    qtbot.waitUntil(lambda: "low inclination" in dlg.msg.text(), timeout=20000)
+    dlg.form.set_value("inc", 0.0)
+    dlg.form.changed.emit()
+    qtbot.waitUntil(lambda: "magnetic equator" in dlg.msg.text(), timeout=20000)
+    dlg.close()
+    dlg = win.run_op("der_dz")
+    wait(qtbot, 300)
+    assert dlg.padding() == DEFAULT_PADDING
+    dlg.close()
+
+
 def test_interface_dialog_zooms_to_the_band_and_names_its_output(win, qtbot):
     """The inversion's band lies far below Nyquist: the spectrum ends at 4 times the cut-off and the |H| map at 2
     times, and the default output name is short."""

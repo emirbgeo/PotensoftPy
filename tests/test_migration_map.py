@@ -35,3 +35,26 @@ def _resolve(target):
 @pytest.mark.parametrize("row", _rows(), ids=lambda r: r["matlab_file"])
 def test_target_exists(row):
     assert _resolve(row["python_target"]) is not None
+
+
+def test_every_test_named_in_the_bug_report_exists():
+    """Traceability: 33 issues, each with a test that exists, except the retired one."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    source = "".join(open(os.path.join(here, f), encoding="utf-8").read()
+                     for f in os.listdir(here) if f.startswith("test_") and f.endswith(".py"))
+    files = {f[:-3] for f in os.listdir(here)}
+    rows = {}
+    with open(os.path.join(DOCS, "BUG_REPORT.md"), encoding="utf-8") as f:
+        for line in f:
+            m = re.match(r"\|\s*(\d+)\s*\|\s*[ABC]\s*\|", line)
+            if m:
+                rows[int(m.group(1))] = re.split(r"(?<!\\)\|", line)[-2].strip()
+    assert sorted(rows) == list(range(1, 34))
+    for n, cell in rows.items():
+        if n == 31:
+            assert cell.startswith("none")
+            continue
+        for name in cell.split(","):
+            name = name.strip()
+            stem = "test_" + name if name.startswith("bug") else name.rstrip("*")
+            assert stem in files or f"def {stem}" in source, (n, name)

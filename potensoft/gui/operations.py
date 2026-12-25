@@ -7,6 +7,7 @@ this description, so every MATLAB GUI has a counterpart here.
 """
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional, Tuple
 
@@ -19,7 +20,7 @@ from ..core import gridops as GO
 from ..core import noise as NZ
 from ..core import restoration as RS
 from ..core import transforms as TR
-from ..core.fft import Padding
+from ..core.fft import DIRECTION_PADDING, Padding
 from ..core.grid import Grid
 from ..core.trend import remove_trend, trend_equation
 
@@ -57,6 +58,7 @@ class Operation:
     help: str = ""
     legacy: str = ""
     uses_padding: bool = False
+    padding: Padding = field(default_factory=Padding)     # the edge treatment the dialog starts with
     defaults: Optional[Callable[[Grid], dict]] = None
     dialog: str = "generic"
     keywords: str = ""
@@ -96,9 +98,11 @@ def _one(g: Grid, role="result", msg="") -> OpResult:
 
 
 PAD = dict(uses_padding=True)
+PAD_DIRECTION = dict(uses_padding=True, padding=DIRECTION_PADDING)   # operators that divide by a direction factor
 DETREND = Param("detrend", "Remove first-order trend", "bool", False)
 DETREND_ON = Param("detrend", "Remove first-order trend", "bool", True,
-                   help="Potensoft removed a linear trend before this transformation.")
+                   help="Potensoft removed a linear trend before this transformation.  The plane is not added back: untick "
+                        "this for a grid whose regional field was already removed.")
 INC = Param("inc", "Geomagnetic inclination (deg)", "angle", 55.0, -90, 90)
 DEC = Param("dec", "Geomagnetic declination (deg)", "angle", 5.0, -360, 360)
 MINC = Param("mag_inc", "Magnetisation inclination (blank = induced)", "angle", None, -90, 90, optional=True)
@@ -223,12 +227,20 @@ register(Operation("sf_user", "User Defined Filter", ("Spatial Domain Filters", 
 
 
 # ============================================================================ gravity & magnetic tools
+def _quiet(fn, *args):
+    """Run a transformation whose low inclination warning the dialog shows as a message instead."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", TR.LowInclinationWarning)
+        return fn(*args)
+
+
 def _rtp(grid, inc, dec, mag_inc=None, mag_dec=None, detrend=True, padding=None, **kw):
-    return _one(TR.reduction_to_pole(grid, inc, dec, mag_inc, mag_dec, detrend, padding or Padding()))
+    return _one(_quiet(TR.reduction_to_pole, grid, inc, dec, mag_inc, mag_dec, detrend, padding or DIRECTION_PADDING),
+                msg=TR.low_inclination_message("Reduction to the pole", inc, inc if mag_inc is None else mag_inc))
 
 
 def _rte(grid, inc, dec, mag_inc=None, mag_dec=None, detrend=False, padding=None, **kw):
-    return _one(TR.reduction_to_equator(grid, inc, dec, mag_inc, mag_dec, detrend, padding or Padding()))
+    return _one(TR.reduction_to_equator(grid, inc, dec, mag_inc, mag_dec, detrend, padding or DIRECTION_PADDING))
 
 
 def _theta_resp(grid, p):
@@ -241,16 +253,20 @@ def _theta_resp(grid, p):
 GM = "Gravity & Magnetic Tools"
 register(Operation("gm_rtp", "Reduction to the Pole", (GM, "RTP"), _rtp, [INC, DEC, MINC, MDEC, DETREND_ON],
                    preview="freq", response=_theta_resp, legacy="RTP.m, reduction_pole.m",
-                   help="H = 1 / (Theta_m Theta_f).  Leave the magnetisation direction blank for induced magnetisation.",
-                   keywords="rtp pole reduction magnetic", **PAD))
+                   help="H = 1 / (Theta_m Theta_f).  Leave the magnetisation direction blank for induced magnetisation.  "
+                        "Unstable near the magnetic equator: the tool warns for induced sources below an inclination of "
+                        "18 degrees and refuses below 1.8 degrees; use the reduction to the equator there.",
+                   keywords="rtp pole reduction magnetic", **PAD_DIRECTION))
 register(Operation("gm_rte", "Reduction to the Equator", (GM, "RTE"), _rte, [INC, DEC, MINC, MDEC, DETREND],
-                   legacy="RTE.m, reduction_equator.m", help="H = Theta_f0 Theta_m0 / (Theta_f Theta_m).",
-                   keywords="rte equator", **PAD))
+                   legacy="RTE.m, reduction_equator.m", help="H = Theta_f0 Theta_m0 / (Theta_f Theta_m).  Stable at every inclination.",
+                   keywords="rte equator", **PAD_DIRECTION))
 
 
 def _pg(grid, inc, dec, density, magnetization, mag_inc=None, mag_dec=None, detrend=True, padding=None, **kw):
-    return _one(TR.pseudo_gravity(grid, inc, dec, density, magnetization, mag_inc, mag_dec, detrend, padding or Padding()),
-                msg="Result in mGal (input nT, lengths in m).")
+    low = TR.low_inclination_message("Pseudo gravity", inc, inc if mag_inc is None else mag_inc)
+    return _one(_quiet(TR.pseudo_gravity, grid, inc, dec, density, magnetization, mag_inc, mag_dec, detrend,
+                       padding or DIRECTION_PADDING),
+                msg="Result in mGal (input nT, lengths in m)." + (" " + low if low else ""))
 
 
 def _pm(grid, inc, dec, density, magnetization, mag_inc=None, mag_dec=None, detrend=True, padding=None, **kw):
@@ -262,7 +278,8 @@ _DEN = Param("density", "Density contrast (g/cm3)", "float", 0.5, 1e-6)
 _MAG = Param("magnetization", "Magnetisation intensity (emu/cm3 = gauss)", "float", 0.002, 1e-9, decimals=6)
 register(Operation("gm_pseudograv", "Pseudo-gravity", (GM, "PseudoGravity"), _pg,
                    [INC, DEC, _DEN, _MAG, MINC, MDEC, DETREND_ON], legacy="pseudo_gravity.m, pse_grav.m",
-                   help="Poisson relation: g = (G rho / J) * vertical integral of RTP(T).  1 emu/cm3 = 1000 A/m.", **PAD))
+                   help="Poisson relation: g = (G rho / J) * vertical integral of RTP(T).  1 emu/cm3 = 1000 A/m.",
+                   **PAD_DIRECTION))
 register(Operation("gm_pseudomag", "Pseudo-magnetic", (GM, "PseudoMagnetic"), _pm,
                    [INC, DEC, _DEN, _MAG, MINC, MDEC, DETREND_ON], legacy="pseudo_magnetic.m, pse_mag.m",
                    help="Inverse of pseudo-gravity: T = (J / G rho) * Theta_m Theta_f * dg/dz.", **PAD))
@@ -306,7 +323,9 @@ register(Operation("gm_vint", "Vertical Integration", (GM, "Vertical Integration
 
 
 def _tmi(grid, source="T", target="Z", inc=55.0, dec=5.0, detrend=True, padding=None, **kw):
-    return _one(TR.component_transform(grid, source, target, inc, dec, detrend, padding or Padding()))
+    low = TR.low_inclination_message("A conversion from the total field", inc) if source == "T" != target else ""
+    return _one(_quiet(TR.component_transform, grid, source, target, inc, dec, detrend, padding or DIRECTION_PADDING),
+                msg=low)
 
 
 _COMP = [(c, TR.COMPONENT_LABELS[c]) for c in TR.COMPONENTS]
@@ -315,7 +334,7 @@ register(Operation("gm_tmi", "TMI Transformations", (GM, "TMI Transformations"),
     Param("target", "Conversion to", "choice", "Z", choices=_COMP), INC, DEC, DETREND_ON],
     legacy="TMI_Trans.m, transformation_*_to_*.m",
     help="Conversions from X or Y are approximate: the spectral line perpendicular to that component carries no "
-         "information.", **PAD))
+         "information.", **PAD_DIRECTION))
 
 
 def _sun(grid, elevation=45.0, light_x=None, light_y=None, detrend=False, **kw):

@@ -312,7 +312,8 @@ def methods_paragraph(survey: Survey3D, model: Model3D, res) -> str:
     else:
         txt += f"The trade-off was fixed (smoothing factor {st.smoothing:g}). "
     if st.dc == "invert":
-        txt += f"A constant shift was fitted with the model ({res.dc:.3g} {unit}). "
+        txt += (f"A constant shift was fitted with the model ({res.dc:.3g} {unit}); it trades off against a uniform "
+                f"{prop}, so only differences of {prop} within the model are determined. ")
     if "rms" in s:
         txt += f"The final misfit is {s['rms']:.3g} {unit} RMS (largest {s['max_abs']:.3g} {unit})"
         sat = s.get("saturation", {})

@@ -1,0 +1,13 @@
+# The versions with which the numbers and figures of the paper were made (Python 3.13).
+#     pip install -r paper/requirements.txt
+#     python paper/reproduce_figures.py --out results --eskisehir paper/data/eskisehir
+numpy==2.5.3
+scipy==1.18.1
+matplotlib==3.11.2
+PyWavelets==1.10.0
+tifffile==2026.9.20
+pandas==3.0.5
+openpyxl==3.1.5
+harmonica==0.7.0
+xrft==1.0.1
+xarray==2026.12.0

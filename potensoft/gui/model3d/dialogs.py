@@ -113,10 +113,16 @@ class MeshDialog3D(QDialog):
         self.base.setSpecialValueText("automatic (a quarter of the survey size)")
         self.topo = QCheckBox("Use topography")
         self.topo.setChecked(s.use_topography)
+        self.below = QCheckBox("Keep every sensor at its surveyed height (lowers column tops)")
+        self.below.setToolTip("The top of a column is the surface at its centre.  Stations standing lower than that\n"
+                              "would be lifted to it; this lowers the top to the lowest station instead.")
+        self.below.setChecked(s.tops_below_stations)
+        self.below.setEnabled(s.use_topography)
+        self.topo.toggled.connect(self.below.setEnabled)
         self.tc = dspin(s.topo_coefficient, 0, 5, 2)
         f.addRow("Number of layers (Div number):", self.nl); f.addRow("First layer thickness:", self.h0)
         f.addRow("", self.auto_h); f.addRow("Base below the surface:", self.base)
-        f.addRow(self.topo); f.addRow("Topography coefficient (0: parallel, 1: flat base):", self.tc)
+        f.addRow(self.topo); f.addRow(self.below); f.addRow("Topography coefficient (0: parallel, 1: flat base):", self.tc)
         v.addWidget(g)
         self.keep = QCheckBox("Keep the current model (resampled to the new mesh)")
         self.keep.setChecked(True)
@@ -139,7 +145,8 @@ class MeshDialog3D(QDialog):
             max_columns=self.maxcol.value(), pad_cells=self.pad.value(), pad_factor=self.padf.value(),
             margin=self.margin.value(), start_h=None if self.auto_h.isChecked() else self.h0.value(),
             factor=None, n_layers=self.nl.value(), base_depth=self.base.value() or None,
-            use_topography=self.topo.isChecked(), topo_coefficient=self.tc.value(),
+            use_topography=self.topo.isChecked(), tops_below_stations=self.below.isChecked(),
+            topo_coefficient=self.tc.value(),
             infinite_borders=self.inf.isChecked(), edge_extension=self.ext.value() * 1000)
 
     def preview(self):

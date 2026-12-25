@@ -4,9 +4,9 @@
 
 Gravity and magnetic data mapping, processing, modelling and inversion in Python, with a modern Qt
 interface. PotensoftPy is the Python successor of **Potensoft 1.0** (MATLAB; Arısoy and Dikmen, 2011,
-*Computers & Geosciences* 37, 935 to 942, doi:10.1016/j.cageo.2011.02.008): every routine was ported,
-tested against analytic solutions and corrected where the original was wrong, and then the program was
-extended with 2-D and 3-D modelling and inversion and with new tools.
+*Computers & Geosciences* 37, 935 to 942, doi:10.1016/j.cageo.2011.02.008): every one of its
+209 files was read and mapped to Python, the new functions are tested against known answers, 33 defects of the
+original were corrected, and then the program was extended with 2-D and 3-D modelling and inversion and with new tools.
 
 **This application was migrated and created by Assist. Prof. Dr. Emir Balkan with the help of Claude AI Opus 5.5.**
 
@@ -142,8 +142,8 @@ Pushing a version tag builds, tests and self tests the program on a Windows runn
 third party licences and publishes `PotensoftPy_<version>_Windows_x64.zip` as a GitHub Release:
 
 ```bash
-git tag v2.8.1
-git push origin v2.8.1
+git tag v2.8.2
+git push origin v2.8.2
 ```
 
 The tag must equal `potensoft.__version__`. Release notes come from `docs/release_notes/<tag>.md`.
@@ -162,10 +162,11 @@ pip install -r requirements-dev.txt
 pytest                      # 900+ tests: analytic checks, legacy bug reproductions, I/O, every GUI tool
 ```
 
-The tests compare every transformation with analytic fields (sphere, dipole, prism), cross-check the
-prism code against [Harmonica](https://www.fatiando.org/harmonica) when it is installed, reproduce each
-documented MATLAB defect with a faithful port of the original code, and drive every dialog of the GUI
-offscreen.
+The tests compare the transformations with analytic fields (sphere, dipole, prism), cross-check the
+prism code and three Fourier operators against [Harmonica](https://www.fatiando.org/harmonica) when it is installed,
+run line by line ports of the original routines beside the new ones for the quantitative defects, and drive every dialog
+of the GUI offscreen. GitHub runs all of them on Linux after every change (`.github/workflows/tests.yml`); the
+Windows workflows run them without `tests/test_gui.py` before they build the program.
 
 ## Documentation
 
@@ -185,7 +186,7 @@ offscreen.
 ## How to cite
 
 Balkan E (2026) PotensoftPy: gravity and magnetic data mapping, processing, modelling and inversion, version
-2.8.1. Zenodo. https://doi.org/10.5281/zenodo.25610318
+2.8.2. Zenodo. https://doi.org/10.5281/zenodo.25610318
 
 That DOI stands for all versions; the Zenodo page lists the DOI of each one, which you should cite when your
 work depends on a particular version. *Cite this repository* on GitHub gives the reference in other formats.

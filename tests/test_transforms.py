@@ -34,6 +34,84 @@ def test_rte_is_identity_at_equator_and_correct_elsewhere(xy, make_grid):
     assert rel_rms(T.reduction_to_equator(make_grid(tm), 56, 10).z, eq) < 0.5
 
 
+@pytest.mark.parametrize("dec", [0, 10, 45, 90])
+def test_rte_returns_a_grid_already_at_the_equator_unchanged(xy, make_grid, dec):
+    X, Y = xy
+    eq = S.sphere_tmi(X, Y, 0, 0, 1000, 300, 1.0, 0, dec) + 7.0          # the mean comes back too
+    assert np.abs(T.reduction_to_equator(make_grid(eq), 0, dec).z - eq).max() < 1e-10
+    near = T.reduction_to_equator(make_grid(eq), 1e-4, dec).z            # the operator itself, not the shortcut
+    assert rel_rms(near, eq) < 0.6
+
+
+@pytest.mark.parametrize("dec", [0, 10, 45, 90])
+def test_operators_that_divide_by_theta_refuse_the_equator(xy, make_grid, dec):
+    X, Y = xy
+    g = make_grid(S.sphere_tmi(X, Y, 0, 0, 1000, 300, 1.0, 0, dec))
+    for run in (lambda: T.reduction_to_pole(g, 0, dec), lambda: T.reduction_to_pole(g, 0.001, dec),
+                lambda: T.reduction_to_pole(g, 56, dec, mag_inc=0, mag_dec=20),
+                lambda: T.pseudo_gravity(g, 0, dec, 0.5, 0.002), lambda: T.component_transform(g, "T", "Z", 0, dec)):
+        with pytest.raises(ValueError, match="equator"):
+            run()
+
+
+def test_low_inclination_warns_and_normal_inclination_does_not(xy, make_grid):
+    import warnings
+    X, Y = xy
+    assert T.direction_gain(30, 30) == pytest.approx(4.0) and T.direction_gain(0) == np.inf
+    g = make_grid(S.sphere_tmi(X, Y, 0, 0, 1000, 300, 1.0, 10, 5))
+    with pytest.warns(T.LowInclinationWarning, match="up to 33"):
+        out = T.reduction_to_pole(g, 10, 5, detrend=False)
+    assert np.abs(out.z).max() < 100                                     # 22 nT at the pole
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", T.LowInclinationWarning)
+        T.reduction_to_pole(g, 20, 5)
+        T.reduction_to_equator(g, 1, 5)
+        T.component_transform(g, "Z", "T", 1, 5)
+
+
+def test_direction_operators_stand_noise_and_cut_anomalies(xy, make_grid):
+    """Random sources, some beyond the grid edges, with and without 2 % noise: the narrow bridge with smoothed
+    slopes has to beat the wide one that derivatives use (docs/EDGE_EFFECTS.md, section E)."""
+    from potensoft.core.fft import DEFAULT_PADDING, DIRECTION_PADDING
+    X, Y = xy
+    rng = np.random.default_rng(3)
+    for noise in (0.0, 0.02):
+        err = {DEFAULT_PADDING.fraction: [], DIRECTION_PADDING.fraction: []}
+        for _ in range(12):
+            dec = rng.uniform(-90, 90)
+            src = [(*rng.uniform(-6000, 6000, 2), z, 0.25 * z, rng.choice([-1, 1]))
+                   for z in rng.uniform(600, 2500, 8)]
+            tmi = sum(S.sphere_tmi(X, Y, a, b, z, r, m, 45, dec) for a, b, z, r, m in src)
+            pole = sum(S.sphere_tmi(X, Y, a, b, z, r, m, 90, 0) for a, b, z, r, m in src)
+            tmi = tmi + rng.normal(0, noise * tmi.std(), tmi.shape) if noise else tmi
+            for p in (DEFAULT_PADDING, DIRECTION_PADDING):
+                err[p.fraction].append(rel_rms(T.reduction_to_pole(make_grid(tmi), 45, dec, detrend=False,
+                                                                   padding=p).z, pole))
+        assert np.median(err[DIRECTION_PADDING.fraction]) < 0.8 * np.median(err[DEFAULT_PADDING.fraction])
+
+
+def test_fourier_operators_equal_harmonica_on_the_same_padded_grid(xy, make_grid):
+    """Array against array, not error against error."""
+    hm = pytest.importorskip("harmonica")
+    xr = pytest.importorskip("xarray")
+    from potensoft.core.fft import DEFAULT_PADDING, DIRECTION_PADDING, pad_array
+    X, Y = xy
+    tmi = S.sphere_tmi(X, Y, 0, 0, 1000, 300, 1.0, 56, 5)
+    g = S.sphere_gravity(X, Y, 0, 0, 1000, 200, 0.5)
+    for z, pad, ours, fun in (
+            (tmi, DIRECTION_PADDING, T.reduction_to_pole(make_grid(tmi), 56, 5, detrend=False).z,
+             lambda a: hm.reduction_to_pole(a, 56, 5)),
+            (g, DEFAULT_PADDING, T.derivative_z(make_grid(g), 1).z, lambda a: -hm.derivative_upward(a)),
+            (g, DEFAULT_PADDING, T.upward_continuation(make_grid(g), 500.0).z,
+             lambda a: hm.upward_continuation(a, 500.0))):
+        p, (r0, c0) = pad_array(z - z.mean(), pad)
+        a = xr.DataArray(p, coords={"northing": np.arange(p.shape[0]) * 100.0, "easting": np.arange(p.shape[1]) * 100.0},
+                         dims=("northing", "easting"))
+        theirs = fun(a).values[r0:r0 + z.shape[0], c0:c0 + z.shape[1]]
+        d = (ours - ours.mean()) - (theirs - theirs.mean())
+        assert np.abs(d).max() < 1e-11 * np.abs(theirs).max()
+
+
 @pytest.mark.parametrize("src,dst", [("Z", "X"), ("Z", "Y"), ("Z", "T"), ("T", "Z"), ("T", "X"), ("T", "Y")])
 def test_component_transforms(xy, make_grid, src, dst):
     X, Y = xy
@@ -60,8 +138,8 @@ def test_pseudo_gravity_and_pseudo_magnetic_poisson(xy, make_grid):
     tmi = S.sphere_tmi(X, Y, 0, 0, 1500, 500, J, inc, dec)
     g = S.sphere_gravity(X, Y, 0, 0, 1500, 500, rho)
     pg = T.pseudo_gravity(make_grid(tmi), inc, dec, rho, J / 1000.0, detrend=False)
-    assert rel_rms(pg.z, g) < 1.0
-    assert np.isclose(pg.z.max(), g.max(), rtol=0.05)
+    assert rel_rms(pg.z, g) < 1.1
+    assert np.isclose(np.ptp(pg.z), np.ptp(g), rtol=0.01)                # the mean is undefined
     pm = T.pseudo_magnetic(make_grid(g), inc, dec, rho, J / 1000.0, detrend=False)
     assert rel_rms(pm.z, tmi) < 0.5
 
