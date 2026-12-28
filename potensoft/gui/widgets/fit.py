@@ -125,8 +125,8 @@ class WrapMenuBar(QWidget):
     """The top level menus of ``menubar`` as buttons that wrap onto further rows.
 
     The QMenuBar stays the model (code and tests add menus to it as before) but is not shown.
-    Hovering another title while a menu is open switches to it, and Left / Right move between
-    menus, as in a menu bar; Alt + the underlined letter opens a menu.
+    Hovering another title while a menu is open switches to it (unless the open menu covers that
+    title), and Left / Right move between menus, as in a menu bar; Alt + the underlined letter opens a menu.
     """
 
     def __init__(self, window: QMainWindow, menubar: QMenuBar):
@@ -247,6 +247,16 @@ class WrapMenuBar(QWidget):
         menu.hide()
         QTimer.singleShot(0, btn.showMenu)
 
+    @staticmethod
+    def _over_menu(menu, global_pos):
+        """Is the pointer on this open menu, or on a submenu open from it?"""
+        while menu is not None and menu.isVisible():
+            if menu.rect().contains(menu.mapFromGlobal(global_pos)):
+                return True
+            act = menu.activeAction()
+            menu = act.menu() if act is not None else None
+        return False
+
     def button_at(self, global_pos):
         for b in self._visible_buttons():
             if b.rect().contains(b.mapFromGlobal(global_pos)):
@@ -258,7 +268,10 @@ class WrapMenuBar(QWidget):
             return False
         t = ev.type()
         if t == QEvent.MouseMove:
-            b = self.button_at(ev.globalPosition().toPoint())
+            pos = ev.globalPosition().toPoint()
+            # With the titles on several rows an open menu lies over the titles below it: there the
+            # pointer is choosing an item, not another menu.
+            b = None if self._over_menu(obj, pos) else self.button_at(pos)
             if b is not None and b is not self._open[0]:
                 self._switch_to(b)
                 return True

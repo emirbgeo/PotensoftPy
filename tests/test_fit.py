@@ -1,6 +1,6 @@
 """Menus that wrap instead of hiding, and windows whose contents are never cut."""
 import pytest
-from PySide6.QtCore import QEvent, QPointF, Qt, QTimer
+from PySide6.QtCore import QEvent, QPoint, QPointF, Qt, QTimer
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QFormLayout, QHBoxLayout, QLabel,
                                QScrollArea, QSplitter, QToolButton, QVBoxLayout, QWidget)
@@ -89,6 +89,40 @@ def test_hover_and_arrow_keys_switch_menus(win, qtbot):
     b[0].showMenu()
     qtbot.waitUntil(lambda: len(seen) == 3 and bar._open is None, timeout=5000)
     assert seen == [b[0].text(), b[3].text(), b[4].text()]
+
+
+def test_an_open_menu_covers_the_titles_below_it(win, qtbot, monkeypatch):
+    """In a narrow window the titles stand on several rows and an open menu lies over the lower ones: moving
+    down in the menu must choose its items, not open the menu whose title is underneath."""
+    bar = win._wrap_menubar
+    jumps = []
+    monkeypatch.setattr(bar, "_switch_to", lambda b: jumps.append(b.text()))
+
+    def move(menu, gp):
+        p = QPointF(menu.mapFromGlobal(gp))
+        QApplication.sendEvent(menu, QMouseEvent(QEvent.MouseMove, p, QPointF(gp), Qt.NoButton, Qt.NoButton,
+                                                 Qt.NoModifier))
+
+    covered = free = 0
+    for width in (420, 700, 1000):
+        win.resize(width, 700)
+        _settle(qtbot)
+        for b in bar.buttons():
+            menu = b.menu()
+            menu.popup(b.mapToGlobal(QPoint(0, b.height())))
+            for t in bar.buttons():
+                gp = t.mapToGlobal(t.rect().center())
+                over = menu.rect().contains(menu.mapFromGlobal(gp))
+                jumps.clear()
+                move(menu, gp)
+                if over:
+                    covered += 1
+                    assert jumps == [], (width, b.text(), t.text())
+                elif t is not b:
+                    free += 1
+                    assert jumps == [t.text()], (width, b.text(), t.text())
+            menu.hide()
+    assert covered and free, (covered, free)
 
 
 def test_long_combo_shrinks_but_lists_the_full_text(qtbot):
